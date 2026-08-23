@@ -24,7 +24,7 @@ class ProviderRegistry:
     _source_control: dict[str, SourceControlProvider] = field(default_factory=dict)
 
     def register_descriptor(self, descriptor: ProviderDescriptor) -> None:
-        """Register metadata for a provider family without creating an adapter."""
+        """Register metadata for one concrete provider without replacing a duplicate."""
         if descriptor.key in self._descriptors:
             raise LibraryError(f"duplicate provider: {descriptor.key.qualified_name}")
         self._descriptors[descriptor.key] = descriptor

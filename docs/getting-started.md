@@ -87,10 +87,11 @@ agents doctor
 It reports global Forge status, local activation, expected gate availability, Git/provider
 prerequisites, and the independent-reviewer identity requirement. It never installs anything.
 
-Before using the guarded source-control review path, run `agents activate rust`. It asks for the
-provider, merge policy, independent reviewer login, and token environment-name mapping. The
-defaults are GitHub, `main`, `squash`, `172x-reviewer-bot`, and `REVIEWER_GH_TOKEN`; it then creates
-`.git/172x/config.toml` for the currently implemented GitHub adapter:
+Before using the guarded source-control review path, run `agents activate <language>` for the
+selected Python or Rust profile. It asks for the provider, merge policy, independent reviewer
+login, and token environment-name mapping. The defaults are GitHub, `main`, `squash`,
+`172x-reviewer-bot`, and `REVIEWER_GH_TOKEN`; it then creates `.git/172x/config.toml` for the
+currently implemented GitHub adapter:
 
 ```toml
 [provider]

@@ -39,16 +39,16 @@ def test_provider_registry_lists_capabilities_without_network_access() -> None:
     assert ProviderCapability.MERGE in descriptors[0].capabilities
 
 
-def test_provider_registry_can_register_metadata_for_future_families() -> None:
+def test_provider_registry_rejects_duplicate_concrete_provider_metadata() -> None:
     registry = ProviderRegistry()
     descriptor = ProviderDescriptor(
-        key=ProviderKey(ProviderFamily.MODEL, "example"),
-        capabilities=frozenset(),
+        key=ProviderKey(ProviderFamily.SOURCE_CONTROL, "github"),
+        capabilities=frozenset({ProviderCapability.REPOSITORY}),
     )
 
     registry.register_descriptor(descriptor)
 
-    assert registry.descriptors(ProviderFamily.MODEL) == (descriptor,)
+    assert registry.descriptors(ProviderFamily.SOURCE_CONTROL) == (descriptor,)
     with pytest.raises(LibraryError, match="duplicate provider"):
         registry.register_descriptor(descriptor)
 
@@ -112,7 +112,11 @@ def test_legacy_root_config_is_migrated_to_local_git_metadata(tmp_path: Path) ->
         encoding="utf-8",
     )
 
-    action, path = write_local_project_config(tmp_path)
+    action, path = write_local_project_config(
+        tmp_path,
+        reviewer_login="review-bot",
+        token_env="REVIEW_BOT_TOKEN",
+    )
 
     assert action == "CREATE"
     assert path == tmp_path / ".git/172x/config.toml"
@@ -120,6 +124,22 @@ def test_legacy_root_config_is_migrated_to_local_git_metadata(tmp_path: Path) ->
         "# Local 172X provider configuration migrated"
     )
     assert project_config(tmp_path)["change_request"]["merge_method"] == "squash"
+    assert project_config(tmp_path)["github"]["review"]["reviewers"] == [
+        {"login": "review-bot", "token_env": "REVIEW_BOT_TOKEN"}
+    ]
+
+
+def test_invalid_legacy_reviewer_mapping_fails_before_local_write(tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "172x.toml").write_text(
+        '[provider]\nid = "github"\n\n[github.review]\nreviewers = []\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(LibraryError, match="must contain at least one reviewer"):
+        write_local_project_config(tmp_path)
+
+    assert not (tmp_path / ".git/172x/config.toml").exists()
 
 
 def test_legacy_project_provider_and_change_request_keys_remain_compatible(
@@ -151,7 +171,7 @@ def test_provider_config_rejects_non_source_control_selection(tmp_path: Path) ->
         encoding="utf-8",
     )
 
-    with pytest.raises(LibraryError, match="source-control operations"):
+    with pytest.raises(LibraryError, match="unsupported provider family"):
         selected_source_control_provider(tmp_path)
 
 

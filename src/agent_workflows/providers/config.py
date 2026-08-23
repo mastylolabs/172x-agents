@@ -125,16 +125,68 @@ def render_local_project_config(
     return "".join(lines).encode("utf-8")
 
 
-def _migrate_legacy_config(path: Path) -> bytes:
-    """Keep legacy values while replacing repository-oriented comments for local storage."""
+def _migrate_legacy_config(
+    path: Path,
+    *,
+    provider_name: str,
+    reviewer_login: str,
+    token_env: str,
+) -> bytes:
+    """Keep valid legacy values and complete the local reviewer mapping."""
+    normalized_provider = provider_name.strip().casefold()
+    if not normalized_provider:
+        raise LibraryError("source-control provider must be a non-empty string")
     try:
         contents = path.read_text(encoding="utf-8")
-    except OSError as error:
-        raise LibraryError(f"could not read legacy project configuration: {path}") from error
+        data = tomllib.loads(contents)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise LibraryError(f"invalid legacy project configuration: {path}") from error
+
+    provider_data = data.get(normalized_provider)
+    if provider_data is not None and not isinstance(provider_data, dict):
+        raise LibraryError(f"legacy [{normalized_provider}] configuration must be a table")
+    review_data = provider_data.get("review") if provider_data is not None else None
+    if review_data is not None and not isinstance(review_data, dict):
+        raise LibraryError(f"legacy [{normalized_provider}.review] configuration must be a table")
+    reviewers = review_data.get("reviewers") if review_data is not None else None
+    if reviewers is not None:
+        if not isinstance(reviewers, list) or not reviewers:
+            raise LibraryError(
+                f"legacy [{normalized_provider}.review].reviewers must contain at least one "
+                "reviewer"
+            )
+        seen: set[str] = set()
+        for index, reviewer in enumerate(reviewers, start=1):
+            if not isinstance(reviewer, dict) or set(reviewer) != {"login", "token_env"}:
+                raise LibraryError(f"legacy reviewer {index} must contain only login and token_env")
+            login = reviewer.get("login")
+            environment = reviewer.get("token_env")
+            if not isinstance(login, str) or not login.strip():
+                raise LibraryError(f"legacy reviewer {index} login must be non-empty")
+            if not isinstance(environment, str) or not _ENVIRONMENT_NAME.fullmatch(environment):
+                raise LibraryError(f"legacy reviewer {index} token_env is invalid")
+            normalized_login = login.strip().casefold()
+            if normalized_login in seen:
+                raise LibraryError(f"duplicate legacy reviewer login: {login.strip()}")
+            seen.add(normalized_login)
+
     body = "\n".join(line for line in contents.splitlines() if not line.lstrip().startswith("#"))
-    return (
+    migrated = (
         "# Local 172X provider configuration migrated from legacy project settings.\n\n"
         f"{body.rstrip()}\n"
+    )
+    if reviewers is not None:
+        return migrated.encode()
+    normalized_login = reviewer_login.strip()
+    normalized_token_env = token_env.strip()
+    if not normalized_login:
+        raise LibraryError("reviewer login must be a non-empty string")
+    if not _ENVIRONMENT_NAME.fullmatch(normalized_token_env):
+        raise LibraryError("reviewer token environment variable is invalid")
+    return (
+        f"{migrated}\n[[{normalized_provider}.review.reviewers]]\n"
+        f"login = {_toml_string(normalized_login)}\n"
+        f"token_env = {_toml_string(normalized_token_env)}\n"
     ).encode()
 
 
@@ -161,7 +213,12 @@ def _local_config_contents(
     """Choose migrated legacy bytes or render a new local configuration."""
     legacy = shared_project_config_path(target)
     if legacy is not None and legacy != destination:
-        return _migrate_legacy_config(legacy)
+        return _migrate_legacy_config(
+            legacy,
+            provider_name=provider_name,
+            reviewer_login=reviewer_login,
+            token_env=token_env,
+        )
     return render_local_project_config(
         provider_name=provider_name,
         base_branch=base_branch,

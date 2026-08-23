@@ -9,14 +9,9 @@ from typing import Any, Protocol
 
 
 class ProviderFamily(StrEnum):
-    """Stable integration domains understood by the provider registry."""
+    """Implemented integration domains understood by the provider registry."""
 
     SOURCE_CONTROL = "source_control"
-    MODEL = "model"
-    NOTIFICATION = "notification"
-    ARTIFACT = "artifact"
-    SECRET = "secret"
-    MARKET_DATA = "market_data"
 
 
 class ProviderCapability(StrEnum):
@@ -27,13 +22,6 @@ class ProviderCapability(StrEnum):
     REVIEW = "review"
     MERGE = "merge"
     CAPABILITY_DISCOVERY = "capability_discovery"
-    MODEL_COMPLETION = "model_completion"
-    NOTIFICATION_SEND = "notification_send"
-    ARTIFACT_READ = "artifact_read"
-    ARTIFACT_WRITE = "artifact_write"
-    SECRET_RESOLVE = "secret_resolve"
-    MARKET_DATA_QUERY = "market_data_query"
-    MARKET_DATA_STREAM = "market_data_stream"
 
 
 @dataclass(frozen=True)

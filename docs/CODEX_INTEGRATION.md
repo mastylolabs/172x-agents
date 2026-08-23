@@ -100,9 +100,10 @@ For a monorepo, activate only the package paths you choose:
 agents activate rust --path crates/api
 ```
 
-For `dev-loop` provider review, run `agents activate python`. The command creates the local
-`.git/172x/config.toml` and asks for the source-control selection, merge policy, and reviewer
-identity. The resulting non-secret configuration has this shape:
+For `dev-loop` provider review, run `agents activate <language>` for the selected Python or Rust
+profile. The command creates the local `.git/172x/config.toml` and asks for the source-control
+selection, merge policy, and reviewer identity. The resulting non-secret configuration has this
+shape:
 
 ```toml
 [provider]

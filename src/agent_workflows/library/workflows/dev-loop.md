@@ -13,9 +13,9 @@ The user's task, repository instructions, relevant project context, the matching
 
 ## Provider review prerequisites
 `dev-loop` is the guarded, end-to-end path, so it requires a selected source-control provider,
-explicit merge policy, and provider-owned reviewer mapping before delegation. Run `agents activate
-python` to create `.git/172x/config.toml` interactively. For the implemented GitHub adapter, it has
-this shape:
+explicit merge policy, and provider-owned reviewer mapping before delegation. Activate the selected
+Python or Rust profile to create `.git/172x/config.toml` interactively. For the implemented GitHub
+adapter, it has this shape:
 
 ```toml
 [provider]

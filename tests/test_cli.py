@@ -256,6 +256,32 @@ def test_activation_initializes_provider_config_inside_git_metadata(tmp_path: Pa
     assert not (project / "172x.toml").exists()
 
 
+def test_activation_migrates_legacy_config_with_reviewer_mapping(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / ".git").mkdir()
+    (project / "172x.toml").write_text(
+        '[provider]\nid = "github"\n\n'
+        '[change_request]\nbase_branch = "main"\nmerge_method = "squash"\n',
+        encoding="utf-8",
+    )
+
+    previous = Path.cwd()
+    try:
+        import os
+
+        os.chdir(project)
+        result = runner.invoke(create_app(), ["activate", "python", "--gate", "ruff"])
+    finally:
+        os.chdir(previous)
+
+    assert result.exit_code == 0
+    assert agents_cli.configured_reviewers(project) == (
+        GitHubReviewer(login="172x-reviewer-bot", token_env="REVIEWER_GH_TOKEN"),
+    )
+    assert "CREATE local Git provider config:" in result.output
+
+
 def test_activation_supports_a_monorepo_subproject_path(tmp_path: Path) -> None:
     package = tmp_path / "services" / "api"
     package.mkdir(parents=True)

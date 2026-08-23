@@ -60,15 +60,15 @@ ProviderRegistry
     └── CapabilityDiscovery
 ```
 
-Provider families are namespaced for future integrations such as models, notifications, artifacts,
-secrets, and market data. Capability contracts are typed protocols; a concrete adapter implements
-only the operations it actually supports. A large universal provider interface is deliberately not
-used. The GitHub adapter is the first implemented source-control provider and wraps the existing
-fail-closed `gh` operations. GitLab and Bitbucket can be added as adapters without changing the
-workflow roles or provider-neutral handoffs.
+The registry contains only concrete providers and capabilities exercised by an implemented
+adapter. Capability contracts are typed protocols; a concrete adapter implements only the
+operations it actually supports. A large universal provider interface is deliberately not used.
+The GitHub adapter is the implemented source-control provider and wraps the existing fail-closed
+`gh` operations. A future adapter can use the provider-neutral handoffs, but it must ship working
+operations rather than an empty registry entry.
 
-The provider and merge policy are repository-local Git metadata initialized by `agents activate
-python`, so activation never makes the working tree dirty:
+The provider and merge policy are repository-local Git metadata initialized by activating the
+selected Python or Rust profile, so activation never makes the working tree dirty:
 
 ```toml
 [provider]
@@ -127,8 +127,9 @@ checkout, project dependencies, external development tools, or credentials.
 repository-relative path → language → expected gate IDs
 ```
 
-`agents activate python` also initializes `.git/172x/config.toml` with prompted provider, merge, and
-reviewer defaults. Both locations are local to the checkout and do not appear in `git status`.
+Activating the selected language also initializes `.git/172x/config.toml` with prompted provider,
+merge, and reviewer defaults. Both locations are local to the checkout and do not appear in `git
+status`.
 
 The activatable languages are Python and Rust. Other hosts, languages, concrete providers, Linux, and
 Windows are listed as **planned** by `agents capabilities`; the loader rejects them rather than

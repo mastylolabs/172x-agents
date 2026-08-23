@@ -82,9 +82,9 @@ Activation records the developer's expected language and gate IDs in ignored loc
 When the target is a Git repository, activation adds `.172x/` only to that repository's local
 `.git/info/exclude`; it never edits a committed `.gitignore`.
 
-When `--gate` is omitted, activation asks which supported Python gates the project expects. It
-never adds, removes, upgrades, or selects external tools or a package manager. `--path` is
-repository-relative and lets a monorepo record a selected package:
+When `--gate` is omitted, activation asks which supported gates the selected language profile
+expects. It never adds, removes, upgrades, or selects external tools or a package manager. `--path`
+is repository-relative and lets a monorepo record a selected package:
 
 ```bash
 agents activate python --path services/api
@@ -162,10 +162,10 @@ login = "172x-reviewer-bot"
 token_env = "REVIEWER_GH_TOKEN"
 ```
 
-Run `agents activate python` to create this file interactively. Its defaults are provider `github`,
-base branch `main`, merge method `squash`, reviewer `172x-reviewer-bot`, and token environment
-variable `REVIEWER_GH_TOKEN`. This mapping is required only for the guarded GitHub actions below.
-The standalone PR Reviewer can
+Run `agents activate <language>` for the selected Python or Rust profile to create this file
+interactively. Its defaults are provider `github`, base branch `main`, merge method `squash`,
+reviewer `172x-reviewer-bot`, and token environment variable `REVIEWER_GH_TOKEN`. This mapping is
+required only for the guarded GitHub actions below. The standalone PR Reviewer can
 inspect a change and return a local recommendation without it. A local `APPROVED` result is not a
 GitHub approval. For `dev-loop`, the mapping and exported credentials are required project setup;
 the loop validates them before provider review and fails closed when the reviewer identity cannot

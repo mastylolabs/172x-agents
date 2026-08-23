@@ -12,4 +12,4 @@ probe = ["cargo", "clippy", "--version"]
 
 [test]
 command = ["cargo", "test", "--all-targets", "--all-features"]
-probe = ["cargo", "test", "--version"]
+probe = ["cargo", "test", "--help"]

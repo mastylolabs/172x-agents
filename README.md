@@ -93,10 +93,9 @@ activation and diagnostic support is deliberately narrower:
 | Source-control provider | Git + GitHub adapter | GitLab, Bitbucket adapters |
 | Platform | macOS | Linux, Windows |
 
-The provider layer is broader than source control. The registry is designed for source-control,
-model, notification, artifact, secret, and market-data families. GitHub is the first implemented
-source-control provider; future adapters add behavior behind the same capability contracts rather
-than changing the workflow agents.
+The provider registry currently exposes only the implemented `source_control:github` adapter and
+its concrete capabilities. Additional families or adapters belong in the registry only when an
+implemented operation exercises their contracts.
 
 `agents capabilities` reports the same distinction. 172X never presents a planned integration as
 installed or working.
@@ -135,13 +134,14 @@ GitHub) but requires further live validation before it can be treated as fully a
 [experimental status](docs/DEV_LOOP_VALIDATION.md) before opting in.
 
 The standalone **172X · PR Reviewer** can inspect a change and return a local recommendation without
-GitHub credentials. If a project opts into the guarded GitHub path, `agents activate python` asks
-for the provider, merge policy, reviewer login, and token environment-name mapping, then stores
-that non-secret configuration under `.git/172x/config.toml`. The token itself remains in the
-environment. This one-time local setup is required for `dev-loop` and the explicit GitHub
-review/approval commands; the configured reviewer list is authoritative and every listed reviewer
-must approve the exact pull-request head. See the [CLI contract](docs/CLI.md#github-change-request-guard)
-for the commands and configuration shape.
+GitHub credentials. If a project opts into the guarded GitHub path, activate its selected Python or
+Rust profile (`agents activate python` or `agents activate rust`). Activation asks for the provider,
+merge policy, reviewer login, and token environment-name mapping, then stores that non-secret
+configuration under `.git/172x/config.toml`. The token itself remains in the environment. This
+one-time local setup is required for `dev-loop` and the explicit GitHub review/approval commands;
+the configured reviewer list is authoritative and every listed reviewer must approve the exact
+pull-request head. See the [CLI contract](docs/CLI.md#github-change-request-guard) for the commands
+and configuration shape.
 
 ## Documentation
 
