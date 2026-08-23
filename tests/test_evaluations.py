@@ -196,7 +196,7 @@ def test_handoff_recipient_must_be_a_known_agent_workflow_or_human(recipient: st
 def test_full_library_validation_includes_evaluation_and_support_checks() -> None:
     agents, workflows = validate_library()
 
-    assert len(agents) == 17
+    assert len(agents) == 18
     assert len(workflows) == 4
 
 

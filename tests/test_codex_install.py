@@ -34,7 +34,7 @@ def test_global_install_is_idempotent_and_leaves_project_files_alone(tmp_path: P
     assert all(action == "UNCHANGED" for action, _, _ in second)
     assert unrelated.read_text(encoding="utf-8") == "model = 'example'\n"
     assert integration_current(home)
-    assert len(installed_capability_ids(home)) == 21
+    assert len(installed_capability_ids(home)) == 22
     assert all((home / relative).is_file() for relative in managed_files())
     assert not (home / "agents").exists()
     assert (home / "skills/172x-principal-architect/SKILL.md").is_file()
@@ -95,6 +95,33 @@ def test_focused_global_install_includes_only_selected_capability_and_shared_sup
     assert not (home / "skills/172x-agents/references/workflows").exists()
     assert not (home / "skills/172x-agents/assets/design/ux-ui-spec-template.md").exists()
     assert not (home / "agents").exists()
+
+
+def test_focused_infrastructure_architect_install_is_exact_and_path_closed(
+    tmp_path: Path,
+) -> None:
+    home = tmp_path / "codex-home"
+
+    expected = managed_files(only=("principal-infrastructure-architect",))
+    install_codex(home, only=("principal-infrastructure-architect",))
+
+    assert (home / "skills/172x-principal-infrastructure-architect/SKILL.md").is_file()
+    assert (
+        home / "skills/172x-agents/references/agents/platform/principal-infrastructure-architect.md"
+    ).is_file()
+    for support_path in (
+        "references/platform/infrastructure-decision-method.md",
+        "references/platform/cloud-cost-estimation.md",
+        "references/platform/aws-development-and-poc.md",
+        "assets/platform/infrastructure-assessment-template.md",
+        "references/common/evidence-and-uncertainty.md",
+        "references/common/handoff-envelope.md",
+    ):
+        assert (home / "skills/172x-agents" / support_path).is_file()
+    assert not (home / "skills/172x-principal-architect").exists()
+    assert not (home / "skills/172x-agents/references/workflows").exists()
+    assert _installed_known_files(home) == set(expected)
+    _assert_support_paths_are_closed(expected)
 
 
 @pytest.mark.parametrize("capability_id", ["principal-codebase-reviewer", "ux-ui-designer"])

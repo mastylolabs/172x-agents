@@ -22,6 +22,7 @@ Use repeatable `--only` values for a focused installation:
 
 ```bash
 agents install codex --only principal-architect
+agents install codex --only principal-infrastructure-architect
 agents install codex --only principal-architect --only principal-engineer
 agents install codex --only dev-loop
 ```

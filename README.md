@@ -35,6 +35,7 @@ To install only the capabilities you want available in Codex:
 
 ```bash
 agents install codex --only principal-architect --only principal-engineer
+agents install codex --only principal-infrastructure-architect
 agents install codex --only dev-loop
 ```
 
@@ -102,8 +103,9 @@ installed or working.
 
 ## Workflows, not another runtime
 
-172X ships focused, operational roles such as Principal Architect, Principal Engineer, QA Engineer,
-Security Reviewer, and Product Specification Specialist. It composes them into four workflows:
+172X ships focused, operational roles such as Principal Architect, Principal Infrastructure
+Architect, Principal Engineer, QA Engineer, Security Reviewer, and Product Specification
+Specialist. It composes them into four workflows:
 
 - `dev` — implementation, independent QA, review, and a human merge decision.
 - `dev-loop` — an experimental opt-in loop that can create a branch and provider change request,
@@ -121,8 +123,8 @@ background runtime or give agents unrestricted credentials.
 ## Use with Codex
 
 The installer creates global Codex skills. In an existing Codex session, open `/skills` and select
-an entry such as **172X · Dev**, **172X · Principal Architect**, or **172X · QA Engineer**. The
-optional catalog skill also supports text selection:
+an entry such as **172X · Dev**, **172X · Principal Infrastructure Architect**, or **172X · QA
+Engineer**. The optional catalog skill also supports text selection:
 
 ```text
 $172x run dev

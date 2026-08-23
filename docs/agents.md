@@ -46,6 +46,7 @@ decorative persona text.
 | Agent | Role |
 | --- | --- |
 | `principal-architect` | Defines system boundaries, ownership, contracts, trade-offs, diagrams, and decision records. |
+| `principal-infrastructure-architect` | Recommends local, CI, POC, and production infrastructure with workload-derived costs, evidence limits, and an evolution path. |
 | `principal-engineer` | Implements bounded, cross-cutting engineering work. |
 | `backend-engineer` | Implements agreed backend behavior against stable contracts. |
 | `frontend-engineer` | Implements accessible frontend behavior against stable UX and backend contracts. |

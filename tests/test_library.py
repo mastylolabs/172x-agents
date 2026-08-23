@@ -22,7 +22,7 @@ def test_bundled_library_validates() -> None:
         "idea-to-build",
         "idea-to-product",
     }
-    assert len(agents) == 17
+    assert len(agents) == 18
     assert all(workflow.version == 2 for workflow in workflows)
 
 
@@ -35,6 +35,14 @@ def test_domains_are_markdown_defined_and_cover_each_agent_once() -> None:
         "discovery-specialist",
         "market-researcher",
         "product-specification-specialist",
+    ]
+    assert [agent.id for agent in grouped["Platform"]] == [
+        "backend-engineer",
+        "frontend-engineer",
+        "principal-architect",
+        "principal-engineer",
+        "principal-infrastructure-architect",
+        "technical-feasibility",
     ]
     assert [agent.id for agent in grouped["Quality"]] == [
         "backend-reviewer",
@@ -122,6 +130,42 @@ def test_principal_architect_has_pattern_guidance_and_mermaid_assets() -> None:
         .joinpath("library", "assets", "platform", "event-flow-template.mmd")
         .is_file()
     )
+
+
+def test_principal_infrastructure_architect_has_cost_and_aws_poc_support() -> None:
+    from importlib import resources
+
+    architect = find_item("agents", "principal-infrastructure-architect")
+    library = resources.files("agent_workflows").joinpath("library")
+    aws = library.joinpath("references", "platform", "aws-development-and-poc.md").read_text()
+    method = library.joinpath(
+        "references", "platform", "infrastructure-decision-method.md"
+    ).read_text()
+    asset = library.joinpath(
+        "assets", "platform", "infrastructure-assessment-template.md"
+    ).read_text()
+
+    assert architect.relative_path == "platform/principal-infrastructure-architect.md"
+    assert architect.version == 1
+    for path in (
+        "references/platform/infrastructure-decision-method.md",
+        "references/platform/cloud-cost-estimation.md",
+        "references/platform/aws-development-and-poc.md",
+        "assets/platform/infrastructure-assessment-template.md",
+    ):
+        assert path in architect.body
+    assert "https://github.com/floci-io/floci" in aws
+    assert "Real-AWS test still required" in aws
+    assert "quick directional assessment" in architect.body
+    assert "Quick directional assessment" in method
+    assert "quick directional assessment" in asset
+    for heading in (
+        "## Evidence and uncertainty",
+        "## Cost estimate",
+        "## POC and validation plan",
+        "## Handoff envelope",
+    ):
+        assert heading in asset
 
 
 def test_principal_codebase_reviewer_assesses_intent_and_determinism() -> None:
