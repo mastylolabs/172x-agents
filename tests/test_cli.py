@@ -116,14 +116,30 @@ def test_refresh_updates_local_cli_and_global_skills_from_checkout(
         "[project]\nname = '172x-agents'\n",
         encoding="utf-8",
     )
+    executable = checkout / "tool-bin/agents"
     refreshed: list[Path] = []
-    monkeypatch.setattr(agents_cli, "_refresh_editable_cli", refreshed.append)
+    skill_refreshes: list[tuple[Path, Path, Path]] = []
+
+    def refresh_cli(source: Path) -> Path:
+        refreshed.append(source)
+        return executable
+
+    def refresh_skills(selected: Path, source: Path, target_home: Path) -> str:
+        skill_refreshes.append((selected, source, target_home))
+        skill = target_home / "skills/172x-agents/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("refreshed\n", encoding="utf-8")
+        return f"Codex home: {target_home}"
+
+    monkeypatch.setattr(agents_cli, "_refresh_editable_cli", refresh_cli)
+    monkeypatch.setattr(agents_cli, "_refresh_codex_skills", refresh_skills)
     monkeypatch.chdir(nested)
 
     result = runner.invoke(create_app(), ["refresh"])
 
     assert result.exit_code == 0
     assert refreshed == [checkout]
+    assert skill_refreshes == [(executable, checkout, home)]
     assert "Editable 'agents' CLI: refreshed" in result.output
     assert (home / "skills/172x-agents/SKILL.md").is_file()
 
@@ -160,6 +176,11 @@ def test_refresh_rejects_non_172x_agents_checkout(tmp_path: Path) -> None:
 def test_refresh_uses_uv_editable_force_install(monkeypatch, tmp_path: Path) -> None:
     checkout = tmp_path / "172x-agents"
     checkout.mkdir()
+    bin_directory = tmp_path / "bin"
+    bin_directory.mkdir()
+    executable = bin_directory / "agents"
+    executable.write_text("#!/bin/sh\n", encoding="utf-8")
+    executable.chmod(0o755)
     calls: list[tuple[list[str], Path]] = []
 
     def fake_run(
@@ -176,19 +197,56 @@ def test_refresh_uses_uv_editable_force_install(monkeypatch, tmp_path: Path) -> 
         assert check is False
         assert capture_output is True
         assert text is True
-        return subprocess.CompletedProcess(arguments, 0, "", "")
+        stdout = f"{bin_directory}\n" if arguments[-1:] == ["--bin"] else ""
+        return subprocess.CompletedProcess(arguments, 0, stdout, "")
 
     monkeypatch.setattr(agents_cli.shutil, "which", lambda name: "/usr/local/bin/uv")
     monkeypatch.setattr(agents_cli.subprocess, "run", fake_run)
 
-    agents_cli._refresh_editable_cli(checkout)
+    selected = agents_cli._refresh_editable_cli(checkout)
 
     assert calls == [
         (
             ["/usr/local/bin/uv", "tool", "install", "--editable", str(checkout), "--force"],
             checkout,
-        )
+        ),
+        (["/usr/local/bin/uv", "tool", "dir", "--bin"], checkout),
     ]
+    assert selected == executable
+
+
+def test_refresh_skills_uses_exact_new_cli_process(monkeypatch, tmp_path: Path) -> None:
+    checkout = tmp_path / "172x-agents"
+    checkout.mkdir()
+    executable = tmp_path / "uv-bin/agents"
+    home = tmp_path / "codex-home"
+    calls: list[tuple[list[str], Path, dict[str, str]]] = []
+
+    def fake_run(
+        arguments: list[str],
+        *,
+        cwd: Path,
+        env: dict[str, str],
+        shell: bool,
+        check: bool,
+        capture_output: bool,
+        text: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append((arguments, cwd, env))
+        assert shell is False
+        assert check is False
+        assert capture_output is True
+        assert text is True
+        return subprocess.CompletedProcess(arguments, 0, "skills refreshed\n", "")
+
+    monkeypatch.setattr(agents_cli.subprocess, "run", fake_run)
+
+    output = agents_cli._refresh_codex_skills(executable, checkout, home)
+
+    assert output == "skills refreshed"
+    assert calls[0][0] == [str(executable), "install", "codex", "--force"]
+    assert calls[0][1] == checkout
+    assert calls[0][2]["CODEX_HOME"] == str(home)
 
 
 def test_global_uninstall_supports_dry_run_and_focused_capabilities(
@@ -254,6 +312,29 @@ def test_activation_initializes_provider_config_inside_git_metadata(tmp_path: Pa
     assert "CREATE local Git provider config:" in result.output
     assert (project / ".git/172x/config.toml").is_file()
     assert not (project / "172x.toml").exists()
+
+
+def test_rejected_activation_does_not_write_provider_config(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / ".git").mkdir()
+
+    previous = Path.cwd()
+    try:
+        import os
+
+        os.chdir(project)
+        result = runner.invoke(
+            create_app(),
+            ["activate", "rust", "--path", "missing", "--gate", "test"],
+        )
+    finally:
+        os.chdir(previous)
+
+    assert result.exit_code == 1
+    assert "activation target is not a directory" in result.output
+    assert not (project / ".git/172x/config.toml").exists()
+    assert not (project / ".172x/contexts.toml").exists()
 
 
 def test_activation_migrates_legacy_config_with_reviewer_mapping(tmp_path: Path) -> None:

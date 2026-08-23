@@ -43,10 +43,11 @@ agents refresh [--source PATH] [--dry-run]
 
 Run this from a local `172x-agents` checkout after changing its source. The command validates the
 checkout, refreshes the user-level editable CLI with `uv tool install --editable ... --force`, and
-then refreshes all managed Codex skills under `$CODEX_HOME/skills/172x-*`. `--source` can identify a
-checkout when the current directory is elsewhere; `--dry-run` performs no writes. It never changes
-the project tree, dependencies, external development tools, or credentials. If the installed CLI
-predates `refresh`, bootstrap it once from the checkout with `uv tool install --editable . --force`.
+then uses that exact newly installed executable in a fresh process to refresh all managed Codex
+skills under `$CODEX_HOME/skills/172x-*`. `--source` can identify a checkout when the current
+directory is elsewhere; `--dry-run` performs no writes. It never changes the project tree,
+dependencies, external development tools, or credentials. If the installed CLI predates `refresh`,
+bootstrap it once from the checkout with `uv tool install --editable . --force`.
 
 ## Uninstall Forge
 

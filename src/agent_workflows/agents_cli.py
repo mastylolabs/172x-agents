@@ -248,8 +248,8 @@ def _refresh_source(start: Path) -> Path:
     )
 
 
-def _refresh_editable_cli(source: Path) -> None:
-    """Replace the user-level CLI tool with an editable install from one local checkout."""
+def _refresh_editable_cli(source: Path) -> Path:
+    """Replace the user-level CLI tool and return its exact installed executable."""
     uv = shutil.which("uv")
     if uv is None:
         raise LibraryError("agents refresh requires 'uv' on PATH")
@@ -264,6 +264,46 @@ def _refresh_editable_cli(source: Path) -> None:
     if completed.returncode != 0:
         detail = completed.stderr.strip() or completed.stdout.strip() or "unknown uv error"
         raise LibraryError(f"editable CLI refresh failed: {detail}")
+    bin_directory = subprocess.run(
+        [uv, "tool", "dir", "--bin"],
+        cwd=source,
+        shell=False,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if bin_directory.returncode != 0:
+        detail = bin_directory.stderr.strip() or bin_directory.stdout.strip() or "unknown uv error"
+        raise LibraryError(f"could not locate refreshed CLI: {detail}")
+    raw_directory = bin_directory.stdout.strip()
+    if not raw_directory:
+        raise LibraryError("could not locate refreshed CLI: uv returned an empty bin directory")
+    executable = Path(raw_directory).expanduser()
+    if not executable.is_absolute():
+        executable = source / executable
+    executable = executable / "agents"
+    if not executable.is_file() or not os.access(executable, os.X_OK):
+        raise LibraryError(f"refreshed agents executable is unavailable: {executable}")
+    return executable
+
+
+def _refresh_codex_skills(executable: Path, source: Path, home: Path) -> str:
+    """Install skills in a fresh process imported from the newly refreshed checkout."""
+    environment = os.environ.copy()
+    environment["CODEX_HOME"] = str(home)
+    completed = subprocess.run(
+        [str(executable), "install", "codex", "--force"],
+        cwd=source,
+        env=environment,
+        shell=False,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or completed.stdout.strip() or "unknown agents error"
+        raise LibraryError(f"Codex skill refresh failed: {detail}")
+    return completed.stdout.strip()
 
 
 @app.command("refresh")
@@ -291,15 +331,14 @@ def refresh(
             typer.echo("Would refresh the editable 'agents' CLI with uv.")
             typer.echo(f"Would refresh global Codex skills under: {home}")
             return
-        _refresh_editable_cli(checkout)
-        plan = install_codex(home, force=True)
+        executable = _refresh_editable_cli(checkout)
+        skill_output = _refresh_codex_skills(executable, checkout, home)
     except LibraryError as error:
         _operational_error(str(error))
     typer.echo(f"Source: {checkout}")
     typer.echo("Editable 'agents' CLI: refreshed")
-    typer.echo(f"Codex home: {home}")
-    for action, path, _ in plan:
-        typer.echo(f"{action} {path.as_posix()}")
+    if skill_output:
+        typer.echo(skill_output)
 
 
 def workflow_id_completions(incomplete: str) -> list[tuple[str, str]]:
@@ -485,6 +524,7 @@ def activate(
                 item.strip().casefold() for item in prompt.split(",") if item.strip()
             )
         profile = default_profile(language=normalized_language, gate_tools=selected_gates)
+        write_activation(Path.cwd(), path, profile, dry_run=True, force=force)
         config_action, config_path = _configure_local_provider(Path.cwd(), dry_run=dry_run)
         action, relative = write_activation(Path.cwd(), path, profile, dry_run=dry_run, force=force)
         exclude = ensure_activation_is_locally_ignored(Path.cwd(), dry_run=dry_run)
