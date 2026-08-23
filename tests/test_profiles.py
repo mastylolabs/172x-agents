@@ -12,6 +12,8 @@ from agent_workflows.profiles import (
     gate_probe_commands,
     load_contexts,
     load_profile,
+    prerequisite_rows,
+    prerequisites_ok,
     write_activation,
 )
 
@@ -101,9 +103,38 @@ def test_activation_adds_only_a_local_git_exclude_entry(monkeypatch, tmp_path: P
     assert exclude.read_text(encoding="utf-8") == ".172x/\n"
 
 
-def test_planned_language_is_not_activatable() -> None:
-    with pytest.raises(LibraryError, match="planned but not implemented"):
-        default_profile(language="rust")
+def test_rust_language_profile_is_activatable() -> None:
+    profile = default_profile(language="rust")
+
+    assert profile.gate_tools == ("fmt", "clippy", "test")
+    assert active_gate_commands(Path("."), profile) == (
+        ("cargo", "fmt", "--all", "--", "--check"),
+        ("cargo", "clippy", "--all-targets", "--all-features", "--", "-D", "warnings"),
+        ("cargo", "test", "--all-targets", "--all-features"),
+    )
+    assert gate_probe_commands(Path("."), profile) == (
+        ("cargo", "fmt", "--version"),
+        ("cargo", "clippy", "--version"),
+        ("cargo", "test", "--help"),
+    )
+
+
+def test_rust_test_probe_is_accepted_by_doctor(monkeypatch, tmp_path: Path) -> None:
+    commands: list[tuple[str, ...]] = []
+
+    monkeypatch.setattr("agent_workflows.profiles.detected_platform", lambda: "macos")
+    monkeypatch.setattr("agent_workflows.profiles.shutil.which", lambda _value: "/usr/bin/tool")
+
+    def command_output(_target: Path, arguments: tuple[str, ...]) -> tuple[bool, str]:
+        commands.append(arguments)
+        return True, "available"
+
+    monkeypatch.setattr("agent_workflows.profiles._command_output", command_output)
+
+    rows = prerequisite_rows(tmp_path, default_profile(language="rust", gate_tools=("test",)))
+
+    assert ("cargo", "test", "--help") in commands
+    assert prerequisites_ok(rows)
 
 
 def test_gate_commands_and_probes_use_existing_runner_without_installing(tmp_path: Path) -> None:
@@ -118,4 +149,4 @@ def test_gate_commands_and_probes_use_existing_runner_without_installing(tmp_pat
         ("uv", "run", "--no-sync", "ruff", "--version"),
         ("uv", "run", "--no-sync", "pytest", "--version"),
     )
-    assert ("language", "rust", "planned") in capability_rows()
+    assert ("language", "rust", "supported") in capability_rows()
