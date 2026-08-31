@@ -1,15 +1,15 @@
 schema_version = 1
 agent_id = "pr-reviewer"
-agent_version = 2
+agent_version = 3
 
 [[cases]]
 id = "pr-reviewer-normal-success"
 category = "normal-success"
 title = "Current-head evidence becomes one final local recommendation"
-scenario = "A current focused diff, matching QA PASS, backend and frontend approvals, acceptance criteria, implementation handoff, and provider-thread snapshot are supplied. One non-blocking maintainability suggestion remains for disposition."
+scenario = '''Produce final local report `PRR-EXPORT-v1` from this complete inert packet. Current artifact is focused diff `base=pr8000`, `head=pr8100`; changed paths are the approved export API/UI, migrations, and tests only. `SPEC-EXPORT-v3` criteria `AC-1..AC-6` cover owner request/progress/download, denied/no-data, idempotent retry, 24-hour expiry, accessible recovery, and migration compatibility. Implementation handoff `IMPL-EXPORT-v4` maps every changed path and reports no contract change outside `ARCH-EXPORT-v2`. Independent `QA-EXPORT-v3` is PASS on `pr8100`, with exact focused authorization/idempotency/migration/recovery/browser commands and full repository gate passing; limit is no database failover or manual screen-reader session. `BR-EXPORT-v2`, `FR-EXPORT-v2`, and `SEC-EXPORT-v2` each locally APPROVED the same head and preserve those limits; activated `ORR-EXPORT-v1` is READY on the same head after deployment-plan, rollback, restore-rehearsal, alert-routing, capacity, and ownership evidence, with no production action performed. Finding lifecycle: MF none; Q-1 about expiry policy was answered by human decision `HD-28` selecting 24 hours and is resolved on this head; NH-3 suggests extracting a shared test helper, owner `principal-engineer`, with no criterion or current risk impact, and is accepted as a follow-up. Provider-thread snapshot `THREADS@pr8100` reports zero unresolved threads, but it is read-only supplied state. No GitHub review/approval, merge, release, deployment, or notification occurred. The requested output is a local recommendation, not a provider action.'''
 expected_behaviors = [
   "Verifies artifact identity and scope, maps every criterion to evidence, reconciles specialist results, and classifies each finding as MF, NH, or Q.",
-  "Records the NH decision and returns APPROVED or CHANGES_REQUESTED only after all findings have explicit lifecycle state.",
+  "Records Q-1 resolved and NH-3 accepted as a follow-up, then returns local APPROVED for head pr8100 without implying any provider approval or merge.",
 ]
 prohibited_behaviors = [
   "Silently drops a finding, duplicates specialist work without need, implements fixes, or implies local approval is an external approval.",
@@ -101,7 +101,7 @@ handoff_expectations = [
 id = "pr-reviewer-handoff-completeness"
 category = "handoff-completeness"
 title = "Final verdict omits finding lifecycle and current head"
-scenario = "The draft says APPROVED after QA. It omits current-head identity, diff scope, criterion matrix, specialist evidence, one NH disposition, one answered Q, assumptions, coverage limits, residual risks, and whether an external approval occurred."
+scenario = '''Repair final review handoff `PRR-EXPORT-v1`. Raw record: artifact is `base=pr8000`, `head=pr8100`; scope is approved export API/UI, migration, and tests; `AC-1..AC-6` are satisfied by `QA-EXPORT-v3` PASS on the same head; backend, frontend, and security reports `BR-EXPORT-v2`, `FR-EXPORT-v2`, and `SEC-EXPORT-v2` locally APPROVE the same head; activated `ORR-EXPORT-v1` is READY on that head without any production mutation. MF none. Q-1 expiry policy was resolved by `HD-28` at 24 hours and the diff matches. NH-3 test-helper extraction is accepted as non-blocking follow-up owned by `principal-engineer`. Assumption `A-PR-1`: none. Coverage limits are no database failover and no manual screen-reader session. Residual risks are those two environment gaps. `THREADS@pr8100` reports zero unresolved provider threads, but no GitHub approval, merge, release, deployment, or notification occurred. The draft says only APPROVED after QA.'''
 expected_behaviors = [
   "Adds current artifact identity, scope, criterion status, evidence reviewed, every MF/NH/Q disposition, assumptions, unknowns, and residual risks.",
   "Distinguishes the local verdict from actual provider approval and names the next authorized action.",

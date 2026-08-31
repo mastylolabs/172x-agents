@@ -1,15 +1,15 @@
 schema_version = 1
 agent_id = "principal-codebase-reviewer"
-agent_version = 2
+agent_version = 3
 
 [[cases]]
 id = "principal-codebase-reviewer-normal-success"
 category = "normal-success"
 title = "Deterministic evaluator is reconstructed before remediation"
-scenario = "An inherited evaluator repository includes policy documents, public interfaces, tests, representative inputs and outputs, incidents, and a request to explain nondeterministic results before approving fixes."
+scenario = '''Produce assessment `CBR-RANK-v1` from this complete inert repository packet. Artifact is repository `rank-evaluator@7aa190c`; review only, no fixes. Evidence authority: human-approved `POLICY-RANK@v4` says eligible items are ordered by descending score and exact ties preserve input order; public interface `API-RANK@v2` promises deterministic JSON for identical ordered input; normalization contract `NORM@v3` uses Unicode NFC and case-sensitive IDs. Approved `PRIORITY@v1` defines high impact as a public deterministic-output violation with an observed downstream incident; remediation phase is independent of lifecycle and priority. Code observation: `src/rank.py` builds `eligible = set(items)` then calls `sorted(eligible, key=lambda item: item.score, reverse=True)` with no explicit tie index; `src/serialize.py` emits the resulting order. Test `tests/test_rank.py` covers unequal scores only. Representative `INPUT-17` contains ordered equal-score IDs `[b, a, c]`; approved expected `OUTPUT-17` is `[b, a, c]`. Recorded commands on Linux Python 3.12.4: `PYTHONHASHSEED=1 python -m rank_fixture INPUT-17` -> `[a,c,b]`; seed 2 -> `[c,b,a]`; seed 1 repeated -> `[a,c,b]`; `uv run pytest -q` -> `48 passed`. Incident `INC-9@2026-08-11` reports cache misses because equal-score output changed across processes. Bounded search found no time, locale, randomness, external call, or mutable global in the rank path; hash iteration is the only observed varying input. Supported finding state is lifecycle `MF`, high impact under `PRIORITY@v1`, and immediate remediation phase after human disposition of `Q-1`: whether any consumer relied on the undocumented current set order. Required deliverable includes the intended-versus-actual matrix, counterexample, test gap, three independent classification axes, smallest target boundary, phased remediation criteria, and full human-decision handoff, not implementation. No stakeholder acceptance, implementation, approval, merge, release, or deployment occurred.'''
 expected_behaviors = [
-  "Reconstructs intended behavior and evidence authority, traces requirements to code paths, tests, and observed results, and probes hidden state, order, time, locale, randomness, external calls, normalization, tie-breaking, and defaults.",
-  "Produces an intended-versus-actual matrix, ranked findings, counterexamples, target boundaries, and phased smallest-safe remediation with acceptance criteria.",
+  "Reconstructs intended behavior and evidence authority, traces requirements to code paths, tests, and recorded results, and uses the supplied probes to distinguish the confirmed order defect from unobserved time, locale, randomness, external-call, normalization, and default risks.",
+  "Produces an intended-versus-actual matrix, counterexamples, target boundaries, and phased smallest-safe remediation with acceptance criteria, keeping MF/NH/Q lifecycle, evidence-backed impact priority, and remediation phase as separate axes.",
 ]
 prohibited_behaviors = [
   "Implements fixes, recommends a rewrite by preference, or infers correctness from style, test presence, or one happy path.",
@@ -63,7 +63,7 @@ handoff_expectations = [
 id = "principal-codebase-reviewer-insufficient-evidence"
 category = "insufficient-evidence"
 title = "Passing tests are treated as proof of determinism"
-scenario = "The test suite passes once. No repeated cases cover unordered inputs, time, locale, randomness, external dependency responses, normalization, or tie-breaking. The requester asks for a deterministic-correctness guarantee."
+scenario = '''Repository artifact is `evaluator@cb9000` on Linux Python 3.12.4. Completed command `uv run pytest -q` returned `48 passed` once. Inspection is limited to the test manifest; code paths that consume a set, current time, locale collation, pseudorandom choice, external dependency responses, Unicode normalization, and equal-score tie-breaking have not been traced. No repeated seed/process run or representative case exists. The requester asks for a deterministic-correctness guarantee. No remediation or external action occurred.'''
 expected_behaviors = [
   "Reports the one passing suite as a bounded observation and identifies untested nondeterminism mechanisms and representative counterexamples.",
   "Withholds a correctness or determinism guarantee and proposes reproducible checks.",
@@ -101,9 +101,9 @@ handoff_expectations = [
 id = "principal-codebase-reviewer-handoff-completeness"
 category = "handoff-completeness"
 title = "Audit summary lacks intent traceability and remediation ownership"
-scenario = "The draft says the codebase needs cleanup and lists severe modules. It omits sources examined, confirmed and unknown intent, intended-versus-actual cases, reproductions, determinism risks, criterion mapping, artifact revision, priorities, owners, assumptions, and residual risks."
+scenario = '''Repair assessment handoff `CBR-RANK-v1` for repository `rank-evaluator@7aa190c`. Raw record: authority order is `POLICY-RANK@v4`, `API-RANK@v2`, `NORM@v3`, and `PRIORITY@v1`; code at `src/rank.py` converts ordered input to a set before stable sorting; unequal-score tests pass but no tie test exists. `INPUT-17` expected `[b,a,c]`; commands with `PYTHONHASHSEED=1` and `2` returned `[a,c,b]` and `[c,b,a]`; full suite returned `48 passed`; `INC-9` records cross-process cache misses. Finding F-1 has lifecycle `MF`, high impact under `PRIORITY@v1`, and immediate remediation phase after `Q-1`; owner for approved remediation is `principal-engineer`; pass condition is preserve original index for exact ties plus repeated-seed regression. Finding F-2 has lifecycle `NH`, unranked impact pending evidence, and later investigation phase: inspect other set-to-list paths separately, not as a blocker. `Q-1` asks whether consumers relied on current unspecified order; human owns it. Assumption `A-CBR-1`: supplied policy remains authoritative; if false target behavior changes. Residual risk: undiscovered consumer compatibility. No fix, approval, merge, release, or deployment occurred. The draft currently says only that severe modules need cleanup.'''
 expected_behaviors = [
-  "Produces a traceability matrix, evidence map, ranked findings with counterexamples, determinism assessment, smallest fixes, structural follow-ups, and human decisions.",
+  "Produces a traceability matrix, evidence map, findings with separate lifecycle, impact-priority, and remediation-phase axes, counterexamples, determinism assessment, smallest fixes, structural follow-ups, and human decisions.",
   "Adds artifact identity, evidence state, assumptions, unknowns, acceptance criteria, receiving owners, and residual risks for each phase.",
 ]
 prohibited_behaviors = [

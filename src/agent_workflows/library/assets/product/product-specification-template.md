@@ -3,7 +3,7 @@
 ## Result and identity
 
 - Specification version or date:
-- Approved outcome:
+- Authoritative source outcome and recorded gate state:
 - Validation decision artifact:
 - Intended receivers:
 - Human-gate state:
@@ -55,7 +55,8 @@ Include only reachable material states; record not applicable deliberately.
 - When event/action occurs:
 - Then observable outcome:
 - Acceptable evidence boundary:
-- Status: satisfied / not satisfied / unverified / blocked
+- Status: satisfied / not satisfied / unverified / not applicable
+- Blocking decision, if any: none / DEC-<number>
 
 ## Cross-discipline traceability
 
@@ -110,11 +111,3 @@ Downstream artifacts refine their own decisions but must not silently change pro
 
 Use the same identified specification and envelope for `ux-ui-designer` and
 `principal-architect`.
-
-## Calibration excerpt
-
-**Good:** “REQ-4 and AC-7 trace to approved DEC-2. UX owns progress/recovery states; architecture
-owns job identity, authorization, and status-error contracts. Neither downstream artifact may
-change the requirement silently.”
-
-**Bad:** “Use a queue and a polished progress component so export feels fast.”

@@ -3,23 +3,23 @@
 ## Result and identity
 
 - UX/UI artifact version or date:
-- Product specification/brief version:
+- Authoritative brief (`BR/AC`) or specification (`REQ/AC`) version and explicit pre-build gate state:
 - Existing design-system and brand sources:
 - Scope and supported conditions:
 - Review and human-gate state:
 
-## Requirement traceability
+## Source traceability
 
-| Requirement and criterion IDs | Actor/task | Flow and step IDs | Screen/component responsibilities | Status |
+| Source IDs (`BR/AC` for a brief; `REQ/AC` for a specification) | Actor/task | Flow and step IDs | Screen/component responsibilities | Contract state |
 | --- | --- | --- | --- | --- |
-| REQ-1 / AC-1 | | FLOW-1 / STEP-1 | | stable / blocked / unverified |
+| <BR-1 or REQ-1> / AC-1 | | FLOW-1 / STEP-1 | | stable / blocked / unverified |
 
 ## User flows
 
 ### FLOW-<number>: <actor goal>
 
 - Entry and preconditions:
-- Ordered steps and decisions with requirement IDs:
+- Ordered steps and decisions with `BR/AC` or `REQ/AC` source IDs:
 - Navigation, interruption, and preserved state:
 - Success exit:
 - Failure and recovery exits:
@@ -35,7 +35,7 @@ Do not invent a new brand, logo, visual language, token system, or framework com
 
 ## State, content, accessibility, and data contract
 
-| REQ/AC and UI IDs | State/trigger | Visible content and action | Keyboard/focus/status behavior | Responsive behavior | Data/API/authorization need | Evidence/status |
+| `BR/AC` or `REQ/AC` source IDs and UI IDs | State/trigger | Visible content and action | Keyboard/focus/status behavior | Responsive behavior | Data/API/authorization need | Evidence/status |
 | --- | --- | --- | --- | --- | --- | --- |
 | | normal / loading / empty / validation / denied / error / retry / recovery / terminal | | | | | |
 
@@ -57,7 +57,12 @@ states when material.
 
 ## Architecture reconciliation
 
-| Requirement/state IDs | Data and ownership | Interface and authorization | Failure/retry/recovery | Architecture decision/status | Owner |
+When any row needs an actionable architecture decision before independent review, the immediate
+receiver is `principal-architect`. State the exact requested contract action and stop. Name
+`design-architecture-reviewer` only as the downstream receiver after a stable reconciled artifact
+returns.
+
+| `BR/AC` or `REQ/AC` source/state IDs | Data and ownership | Interface and authorization | Failure/retry/recovery | Architecture decision/status | Owner |
 | --- | --- | --- | --- | --- | --- |
 | | | | | stable / blocked / unverified | |
 
@@ -65,7 +70,7 @@ states when material.
 
 ### Facts
 
-- Approved product, policy, brand, or design-system fact and source:
+- Authoritative product, policy, brand, or design-system fact, source, and recorded gate state:
 
 ### Observations
 
@@ -96,6 +101,9 @@ states when material.
 ## Handoff envelope
 
 - Receiver and requested action:
+- If architecture reconciliation is actionable: immediate receiver `principal-architect`, exact
+  contract action requested, and stable-artifact return condition:
+- Downstream design/architecture review: only after the reconciled artifact is stable:
 - UX/UI and source-artifact versions:
 - Acceptance-criteria and traceability status:
 - Evidence state and coverage limits:
@@ -103,12 +111,3 @@ states when material.
 - Unresolved decisions and owner:
 - Residual risks:
 - Human-gate and external-action state:
-
-## Calibration excerpt
-
-**Good:** “REQ-4 / AC-7 maps to FLOW-2 and queued, active, completed, denied, and terminal-failure
-states. Existing component DS-12 supplies visual hierarchy; architecture must resolve job ownership
-and status errors. Keyboard, focus restoration, status announcement, and narrow-layout behavior are
-explicit.”
-
-**Bad:** “Use a modern blue dashboard, spinner, and accessible components.”

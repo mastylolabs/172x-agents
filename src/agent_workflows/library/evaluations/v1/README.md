@@ -57,6 +57,16 @@ Keep a scenario self-contained and diagnostic. Expected and prohibited behaviors
 observable response properties, not preferred prose. Do not require a provider action, credential,
 or destructive mutation to evaluate a case.
 
+A normal-success scenario must include a compact inert evidence packet rather than saying that
+material is merely "supplied." Identify the task and decision owner; every source, artifact, and
+version; applicable requirement and criterion IDs; the observations or source excerpts needed for
+the role's conclusions; exact command and result records when checks matter; known conflicts and
+coverage limits; the next workflow gate; and the actual human/provider/external-action state. The
+packet may summarize an inert fixture or a recorded command, but it must not invite the response to
+invent an unseen file, run, approval, or live action. A case intentionally testing missing evidence
+must identify what is present and absent precisely and require the canonical failure or unknown
+state.
+
 ## Repeated host-run protocol
 
 Behavioral execution is deliberately manual and non-deterministic:
@@ -87,7 +97,7 @@ supplied state and must not perform or claim that action.
 
 ## Comparison record
 
-For each evaluation batch, record outside this packaged directory:
+For each evaluation batch, retain in an ignored, non-published location:
 
 - objective and candidate revisions;
 - cases and run counts attempted;

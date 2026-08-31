@@ -436,7 +436,7 @@ def test_workflow_completion_is_bounded_and_descriptive() -> None:
         ("dev", "Coding, independent QA, and PR review with a human merge decision."),
         (
             "dev-loop",
-            "Experimental brief-to-branch development, independent review, and guarded merge to main.",
+            "Experimental bounded brief-to-branch development, independent review, and guarded merge to main.",
         ),
     ]
     assert workflow_id_completions("missing") == []

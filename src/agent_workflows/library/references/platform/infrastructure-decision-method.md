@@ -1,12 +1,14 @@
 # Infrastructure decision method
 
-Use this reference when an approved outcome needs an environment, hosting, data-platform, or
-operations recommendation. It is a decision method, not a vendor catalog. Apply only dimensions
-activated by the workload and keep local development, POC, and production conclusions separate.
+Use this reference when an identified authoritative brief (`BR/AC`) or specification (`REQ/AC`) at
+its recorded pre-build gate state needs an environment, hosting, data-platform, or operations
+recommendation. It is a decision method, not a vendor catalog. Apply only dimensions activated by
+the workload and keep local development, POC, and production conclusions separate.
 
 ## Required inputs
 
-- Identified brief/specification and applicable architecture/ADR versions.
+- Identified authoritative brief (`BR/AC`) or specification (`REQ/AC`), its recorded pre-build gate
+  state, and applicable architecture/ADR versions.
 - Decision owner, target environment modes, deadline, budget authority, and currency.
 - Current infrastructure, contracts, data ownership, support responsibilities, and sunk constraints.
 - Functional paths: write, read, query, batch, event, administration, export, and recovery.
@@ -29,7 +31,7 @@ Classify each conclusion by mode; evidence does not automatically transfer betwe
 | Local development | Fast, deterministic developer feedback | Local execution and contract tests | Production service gaps, data safety, endpoint isolation |
 | CI | Repeatable automated checks | Pinned images/tools and hermetic test results | Flake sources, external dependencies, fidelity limits |
 | POC | Resolve a named product/technical/economic uncertainty | Representative bounded workload and decision threshold | Production controls, reliability, scale, migration, ownership |
-| Production | Meet approved outcomes under owned controls | Target-region/provider evidence and operating plan | Residual risk, ongoing cost, incident/recovery ownership |
+| Production | Meet authoritative outcomes at their recorded gate state under owned controls | Target-region/provider evidence and operating plan | Residual risk, ongoing cost, incident/recovery ownership |
 
 A POC stack may intentionally differ from production. Require a bridge only for artifacts whose
 portability matters: contracts, data format, infrastructure definition, tests, or migration path.
@@ -55,9 +57,9 @@ the recommendation may enable. Separate a recommendation from procurement or per
 
 ### 2. Build a requirements ledger
 
-Map each requirement to its source and firmness.
+Map each applicable `BR/AC` or `REQ/AC` ID to its source, gate state, and firmness.
 
-| Requirement | Mode | Hard constraint or preference | Measure/boundary | Source/version | Status |
+| `BR/AC` or `REQ/AC` ID | Mode | Hard constraint or preference | Measure/boundary | Source/version and gate state | Status |
 | --- | --- | --- | --- | --- | --- |
 | | local / CI / POC / production | | | | confirmed / assumed / unknown / conflicting |
 
@@ -182,9 +184,10 @@ State:
 
 ## Normal and failure paths
 
-On the normal path, the decision begins with approved outcomes, a workload model, and the existing
-environment; non-viable candidates are eliminated; remaining candidates use the same constraints
-and cost basis; one option is recommended with production gaps and revisit triggers.
+On the normal path, the decision begins with authoritative `BR/AC` or `REQ/AC` outcomes at their
+recorded gate state, a workload model, and the existing environment; non-viable candidates are
+eliminated; remaining candidates use the same constraints and cost basis; one option is recommended
+with production gaps and revisit triggers.
 
 If workload values are absent but assumptions are authorized, return scenario-based estimates. If
 they are not authorized and could reverse the decision, return UNKNOWN with the smallest

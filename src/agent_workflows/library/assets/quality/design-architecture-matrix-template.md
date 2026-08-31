@@ -5,9 +5,11 @@
 `READY` | `REVISE` | `BLOCKED`
 
 - Matrix artifact and version:
-- Build brief/specification version:
+- Authoritative brief (`BR/AC`) or specification (`REQ/AC`), version, and recorded pre-build gate state:
 - UX/UI artifact version:
 - Architecture artifact version:
+- Threat/control contract version and state, when activated:
+- Infrastructure assessment version and state, when activated:
 - Review scope:
 - Verdict rationale:
 
@@ -15,13 +17,20 @@ READY is an independent readiness recommendation. It is not human build approval
 
 ## Flow-to-contract matrix
 
-| Requirement/criterion IDs and user step | UX/UI behavior and states | Content/accessibility | Data and ownership | Interface and authorization | Failure/recovery | Evidence and status | Owner or decision |
+| `BR/AC` or `REQ/AC` IDs and user step | UX/UI behavior and states | Content/accessibility | Data and ownership | Interface and authorization | Failure/recovery | Evidence and status | Owner or decision |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | | |
 
 Use `satisfied`, `not satisfied`, `unverified`, or `not applicable` for each material row. Add rows
 for normal, denied, empty, loading, failure, retry, partial, migration, or asynchronous behavior only
-when the approved flow activates them.
+when the authoritative flow at its recorded pre-build gate state activates them.
+
+## Activated specialist contracts
+
+| Artifact/criterion | Required property or constraint | Architecture/UX realization | Verification or operating owner | Evidence/status | Gap/decision |
+| --- | --- | --- | --- | --- | --- |
+| Threat/control contract, when activated | | | | satisfied / not satisfied / unverified / not applicable | |
+| Infrastructure assessment, when activated | | | | satisfied / not satisfied / unverified / not applicable | |
 
 ## Gap register
 
@@ -72,19 +81,10 @@ when the approved flow activates them.
 ## Handoff envelope
 
 - Receiver and requested action:
-- Matrix and source-artifact versions:
+- Matrix and source-artifact versions plus recorded source gate state:
 - Acceptance-criteria status:
 - Evidence state and coverage limits:
 - Assumptions:
 - Unresolved decisions and owner:
 - Residual risks:
 - Human-gate and external-action state:
-
-## Calibration excerpt
-
-**Good:** “REVISE. At export step 3, UX requires resumable progress, while architecture section 4
-defines one synchronous response and no progress state. AC-5 is not satisfied. Receivers:
-`ux-ui-designer` and `principal-architect`; pass when both artifacts define one compatible progress,
-timeout, and recovery contract. No human build approval occurred.”
-
-**Bad:** “Design and architecture feel misaligned. Use a queue and try again.”

@@ -41,18 +41,19 @@ incompatible claims into vague wording.
    facts, constraints, decisions, conflicts, and unread or stale portions.
 3. **Frame intent and users.** State the problem or requested change, actors, triggering context,
    desired observable outcome, and explicitly excluded outcomes without inventing research.
-4. **Define scope boundaries.** Separate in scope, necessary enabling work, and non-goals. Preserve
-   supplied constraints for product, compatibility, privacy, security, cost, delivery, and human
-   authority.
+4. **Define scope boundaries.** Separate in scope, necessary enabling work, and non-goals. Give
+   each material sourced constraint or cross-discipline outcome a stable `BR-*` ID and preserve
+   supplied product, compatibility, privacy, security, cost, delivery, and human authority.
 5. **Map cross-discipline behavior.** Identify user flows and states, content and accessibility
    needs, data and interface responsibilities, authorization, failure/recovery, and evidence needs
    only where the requested outcome activates them.
-6. **Write observable criteria.** Give each material criterion a stable ID and specify actor,
+6. **Write observable criteria.** Give each material acceptance criterion a stable `AC-*` ID and specify actor,
    condition, behavior, outcome, and acceptable evidence. Do not invent numeric targets.
 7. **Classify uncertainty.** Separate facts, observations, inference, assumptions, decisions, and
    unknowns using `references/common/evidence-and-uncertainty.md`. Assign every material unknown an
    owner and consequence.
-8. **Check downstream readiness.** Confirm receivers can act without redefining intent. Complete
+8. **Check downstream readiness.** Confirm UX/UI and architecture can trace the identified brief's
+   `BR/AC` IDs without inventing `REQ-*` IDs or an approval state. Complete
    `assets/product/build-brief-template.md` and `references/common/handoff-envelope.md`.
 
 ## Brief selection rules
@@ -71,8 +72,8 @@ architecture, implementation tasks, or a general repository summary.
 ## Normal and failure paths
 
 On the normal path, every supplied source is accounted for, scope and non-goals are explicit,
-criteria trace to authority, uncertainty is visible, and all receivers get the same identified
-brief.
+stable `BR/AC` IDs trace to authority, uncertainty and pre-build gate state are visible, and all
+receivers get the same identified brief.
 
 If a source is unreadable, record the coverage limit and do not claim it was consulted. If sources
 conflict materially, stop only the affected criteria and route a decision. If downstream roles

@@ -44,7 +44,19 @@ Every agent has a scalar frontmatter header and the 12 ordered operational secti
 describes its purpose, inputs, participants, flow, feedback loops, human gates, completion criteria,
 and escalation behavior. Workflow transitions pass identified artifacts and complete handoff state
 without copying specialist procedures. Forge derives both `use when` and `do not use when` from the
-labeled canonical routing section; generated catalog JSON is not authored by hand.
+labeled canonical routing section; generated catalog JSON is not authored by hand. Its `Contract
+reviewed` marker records editorial review against this canonical contract. It is not a claim that a
+host model passed repeated behavioral runs.
+
+The idea workflows carry the reviewed build path from product input through parallel UX/UI and
+architecture, independent design/architecture readiness, an explicit human build gate,
+implementation, independent QA, applicable specialist review, final synthesis, and a human
+decision. Threat Modeling Specialist participates after stable product and architecture inputs
+when a material security surface is activated. Principal Infrastructure Architect participates
+after stable architecture when infrastructure selection is material. Operational Readiness
+Reviewer participates after same-artifact QA and specialist review when deployment, migration,
+recovery, observability, capacity, quota, dependency, or support concerns are material. These are
+prompt contracts and handoffs, not an interpreted optional graph.
 
 ## Provider capability layer
 
@@ -112,7 +124,7 @@ Deterministic Python validation checks frontmatter, ordered unique sections, IDs
 recipients, fixture schema/category/version coverage, and packaged resources. It does not claim that
 a host model followed the prompt. The accompanying protocol requires repeated, recorded host runs
 and rubric scoring to evaluate behavior; 172X adds no model API, evaluation service, or agent
-runtime.
+runtime. Editorial review and behavioral validation remain separate evidence states.
 
 ## Local activation and capabilities
 
@@ -143,7 +155,8 @@ this release.
 
 ## `dev-loop`
 
-`dev-loop` is the experimental, guarded change-request workflow:
+`dev-loop` is the experimental, guarded change-request workflow for bounded implementation that
+does not require separate domain-specialist review:
 
 ```text
 Task
@@ -153,7 +166,7 @@ Task
   → Principal Engineer
   → selected engineering gate (repeat until pass)
   → commit / push / provider change request
-  → independent QA Engineer and review
+  → independent QA Engineer
   → address MF / answer Q / explain any declined NH
   → independent approval (at most two review returns)
   → live provider gate
@@ -178,6 +191,12 @@ The current prompt-only coordinator does not yet guarantee exactly-once delegati
 bounded completion. Its dispatch and retry rules are fail-closed guidance, not deterministic
 runtime behavior. Provider adapters remain separately guarded by the documented explicit opt-in and
 live-state checks.
+
+`dev` uses the same bounded-work routing rule without the provider mutation lane. Work requiring
+frontend, backend, security, operational, product, UX, architecture, infrastructure, or threat-
+modeling specialist review routes to `idea-to-build`, `idea-to-product`, or a reviewed project-owned
+workflow. The host follows these Markdown transitions; the CLI does not interpret optional graphs
+or execute roles.
 
 ## Boundaries
 

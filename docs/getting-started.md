@@ -124,11 +124,20 @@ For human-controlled development:
 agents --workflow dev
 ```
 
+Use `dev` for bounded implementation that does not require a separate frontend, backend, security,
+operational, product, UX, architecture, infrastructure, or threat-modeling specialist review. Route
+materially specialist work to `idea-to-build`, `idea-to-product`, or a reviewed project-owned
+workflow.
+
 For a documented idea that needs UX/UI and backend work:
 
 ```bash
 agents --workflow idea-to-build
 ```
+
+The idea workflows add independent design/architecture readiness and an explicit human build gate.
+They conditionally include Threat Modeling Specialist and Principal Infrastructure Architect before
+that readiness review, and Operational Readiness Reviewer after QA and applicable specialist review.
 
 For the experimental guarded development cycle:
 

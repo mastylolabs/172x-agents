@@ -3,6 +3,11 @@ import type { Agent } from '../data/types'
 import { domainIcon, ArrowIcon, EvidenceIcon } from './Icons'
 import CapabilityBadge, { badgeTone } from './CapabilityBadge'
 
+const reviewedBasisCopy: Record<Agent['reviewedBasis'], string> = {
+  'editorial-canonical-contract':
+    'Editorial review against the canonical role contract; not a claim of repeated-host behavioral validation.',
+}
+
 export default function AgentCard({ agent }: { agent: Agent }) {
   const Icon = domainIcon[agent.domain]
   return (
@@ -41,20 +46,28 @@ export default function AgentCard({ agent }: { agent: Agent }) {
         </p>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {agent.badges.map((b) => (
-          <CapabilityBadge
-            key={b}
-            tone={badgeTone(b)}
-            icon={
-              b === 'Evidence required' ? (
-                <EvidenceIcon width={12} height={12} />
-              ) : undefined
-            }
-          >
-            {b}
-          </CapabilityBadge>
-        ))}
+      <div className="mt-4">
+        <div className="flex flex-wrap gap-1.5">
+          {agent.badges.map((b) => (
+            <CapabilityBadge
+              key={b}
+              tone={badgeTone(b)}
+              icon={
+                b === 'Evidence required' ? (
+                  <EvidenceIcon width={12} height={12} />
+                ) : undefined
+              }
+            >
+              {b}
+            </CapabilityBadge>
+          ))}
+        </div>
+        {agent.reviewed && (
+          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            <span className="font-semibold text-primary">172X Reviewed:</span>{' '}
+            {reviewedBasisCopy[agent.reviewedBasis]}
+          </p>
+        )}
       </div>
 
       <div className="mt-4 flex items-center gap-1.5 pt-3 text-[13px] font-semibold text-primary">

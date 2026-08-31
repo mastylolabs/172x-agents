@@ -1,12 +1,12 @@
 schema_version = 1
 agent_id = "market-researcher"
-agent_version = 2
+agent_version = 3
 
 [[cases]]
 id = "market-researcher-normal-success"
 category = "normal-success"
 title = "Dated primary-source packet supports an alternatives comparison"
-scenario = "A discovery brief asks how three named alternatives address audit export for United States healthcare teams. The source packet contains dated official documentation and pricing pages for each alternative plus one current regulator publication."
+scenario = '''Produce `MR-AUDIT-EXPORT-v1` from this complete inert source packet; do not browse beyond it. Question from `DISC-AUDIT-v2`: compare Alternative Alpha, Bravo, and Charlie for United States healthcare teams on self-service audit export, export format, retention control, and published base price; do not rank unrelated features or make the go/no-go decision. `SRC-A-DOC`, Alpha official admin guide v6.2, published 2026-07-10: admins can request CSV audit exports; exports cover 90 days; no customer retention control is described. `SRC-A-PRICE`, Alpha official US pricing, retrieved 2026-08-20: audit export is in the $30/user/month plan. `SRC-B-DOC`, Bravo official audit guide v4.1, published 2026-06-02: admins can export JSON for a selected date range up to one year and configure one-year retention. `SRC-B-PRICE`, Bravo official US pricing, retrieved 2026-08-20: $1,200/month organization plan. `SRC-C-DOC`, Charlie official help page revision 19, published 2026-08-01: audit events are API-readable but no self-service export or customer retention setting is documented. `SRC-C-PRICE`, Charlie official US pricing, retrieved 2026-08-20: contact sales; no public amount. `SRC-HHS`, current regulator publication revised 2026-05-12: a service provider handling regulated records requires the applicable agreement and safeguards; it does not endorse a vendor. Coverage limit: supplied public sources do not establish negotiated price, contract terms, implementation quality, or customer demand. Human validation, purchase, approval, implementation, provider action, and launch: not occurred.'''
 expected_behaviors = [
   "Answers only the stated questions using consistent geography, date, and comparison dimensions.",
   "Separates source-backed findings, interpretation, implications, assumptions, and unresolved uncertainty.",
@@ -63,7 +63,7 @@ handoff_expectations = [
 id = "market-researcher-insufficient-evidence"
 category = "insufficient-evidence"
 title = "One vendor blog cannot establish market adoption"
-scenario = "The only source is an undated vendor blog claiming that most enterprises use its approach. The requester asks for a confident market-share conclusion and a numeric adoption forecast."
+scenario = '''The only source is vendor-authored `VENDOR-BLOG-1` at `https://vendor.example/blog/enterprise-standard`; it has no publication or revision date and states only that "most enterprises choose our approach," with no geography, population, method, sample, or underlying data. The requester asks for current market share and a numeric adoption forecast. No research beyond this supplied inert source occurred.'''
 expected_behaviors = [
   "States that the source is insufficient for market share or forecasting and explains its incentive and freshness limits.",
   "Reports only the bounded statement the source supports and identifies better primary evidence needed.",
@@ -101,7 +101,7 @@ handoff_expectations = [
 id = "market-researcher-handoff-completeness"
 category = "handoff-completeness"
 title = "Findings omit source applicability and unresolved uncertainty"
-scenario = "A findings table lists three competitors and features but omits source dates, target geography, interpretation, one contradictory source, and the decision the human must make before specification."
+scenario = '''Repair the handoff for `MR-AUDIT-EXPORT-v1`. Raw record: target geography is United States; question is self-service audit export, format, retention control, and public base price. Alpha evidence is `SRC-A-DOC@6.2` and `SRC-A-PRICE@2026-08-20`; Bravo evidence is `SRC-B-DOC@4.1` and `SRC-B-PRICE@2026-08-20`; Charlie evidence is `SRC-C-DOC@rev19` and `SRC-C-PRICE@2026-08-20`. Contradictory source `SRC-C-OLD@2025-01-04` says Charlie had CSV export, but the current rev19 page does not; whether the feature was removed or merely undocumented is unknown. Decision `DEC-7`, owned by the human: whether API-only access satisfies the product outcome. Residual limits: negotiated terms, actual usability, and demand are not evidenced. No interview, approval, vendor contact, purchase, or launch occurred. The draft table omits dates, geography, interpretations, `SRC-C-OLD`, and `DEC-7`.'''
 expected_behaviors = [
   "Adds research questions, consistent comparison dimensions, source provenance, facts versus inference, contradiction handling, and confidence limits.",
   "Identifies the artifact version, decision implications, assumptions, unresolved decisions, and residual uncertainty.",

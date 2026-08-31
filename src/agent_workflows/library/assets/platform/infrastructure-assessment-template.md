@@ -13,7 +13,7 @@ returning an unfilled template.
 - Status: DRAFT / READY_FOR_REVIEW / BLOCKED / SUPERSEDED
 - Authoring role: `principal-infrastructure-architect`
 - Decision owner:
-- Source brief/specification and version:
+- Authoritative brief (`BR/AC`) or specification (`REQ/AC`), version, and recorded pre-build gate state:
 - Architecture/ADR versions:
 - Modes in scope: local development / CI / POC / production
 - Provider region(s), currency, and pricing basis:
@@ -31,7 +31,7 @@ returning an unfilled template.
 
 ### Required outcomes and acceptance criteria
 
-| Requirement/criterion ID | Mode | Measure and boundary | Source/version | Status |
+| `BR/AC` or `REQ/AC` ID | Mode | Measure and boundary | Source/version and gate state | Status |
 | --- | --- | --- | --- | --- |
 | | | | | confirmed / assumed / unknown / conflicting |
 
@@ -49,7 +49,7 @@ returning an unfilled template.
 
 ### Facts
 
-- Approved or authoritative statements with source/version/location.
+- Authoritative statements with source/version/location and recorded authority or gate state.
 
 ### Observations
 
@@ -88,13 +88,18 @@ returning an unfilled template.
 
 ## Workload model
 
-State the provider byte convention, days/month, hours/month, growth horizon, retry/overhead factors,
-and whether values are observed, supplied, derived, or assumed.
+State the provider byte convention, days/month, hours/month, growth horizon, accepted unique
+records, stored-byte overhead/copies, billable operation-attempt multipliers, and whether values are
+observed, supplied, derived, or assumed. Never use a retry factor to inflate retained bytes.
 
 | Driver | Low | Base | High | Unit/formula | Source/rationale | Sensitivity |
 | --- | ---: | ---: | ---: | --- | --- | --- |
 | Events or requests/day | | | | | | |
 | Mean/p95 payload | | | | bytes | | |
+| Accepted unique records and logical bytes | | | | records / bytes | | |
+| Stored overhead and copy multipliers | | | | stored bytes/accepted byte / copies | | |
+| Projection and compressed fractions | | | | projected/logical / compressed/uncompressed | | |
+| Planned and attempted billable operations | | | | operations / attempted-per-planned | | |
 | Peak requests/second and peak duration | | | | | | |
 | Retention and monthly growth | | | | | | |
 | Reads/queries per month | | | | | | |
@@ -264,7 +269,7 @@ credentials plus explicit endpoint isolation.
 
 ## Acceptance-criteria status
 
-| Criterion ID | Status | Evidence | Gap/owner |
+| `BR/AC` or `REQ/AC` ID | Status | Evidence | Gap/owner |
 | --- | --- | --- | --- |
 | | satisfied / not satisfied / unverified / not applicable | | |
 
@@ -281,7 +286,7 @@ credentials plus explicit endpoint isolation.
 
 - Receiver:
 - Requested action/decision:
-- Artifact ID/version and source versions:
+- Artifact ID/version, source versions, and recorded source gate state:
 - Acceptance-criteria status:
 - Evidence state and limits:
 - Assumptions and impact if false:

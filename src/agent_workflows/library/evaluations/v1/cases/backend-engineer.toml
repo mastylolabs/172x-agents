@@ -6,10 +6,10 @@ agent_version = 2
 id = "backend-engineer-normal-success"
 category = "normal-success"
 title = "Approved write endpoint handles contracts and failure paths"
-scenario = "Stable requirements and architecture define an authenticated write endpoint, ownership rule, idempotency key, error contract, data migration, observability need, and acceptance tests. Repository conventions are supplied."
+scenario = '''Finalize the backend implementation result for this complete inert packet. `SPEC-PROFILE-v3` defines `REQ-1/AC-1` an authenticated owner updates display name, `REQ-2/AC-2` non-owner receives 403 with no write, `REQ-3/AC-3` the same idempotency key and body returns the original result, `REQ-4/AC-4` a key reused with a different body returns 409, and `REQ-5/AC-5` invalid input returns stable 422. `ARCH-PROFILE-v2`: Service A owns profile data; endpoint is `PUT /v1/profiles/{id}`; server checks ownership; errors follow `API-ERRORS@v4`; add nullable `idempotency_key` then a unique partial index in a staged migration; log request trace and outcome without profile content. Repository `repo@be4000` uses transactional handlers and forward-only migrations. Candidate diff `base=be4000`, `head=be4100` changes only handler, service, migration, and focused tests; inspection record `OBS-BE-8` confirms authorization precedes validation/write, the transaction stores response by owner/key/body hash, duplicate keys never repeat the write, migration is nullable-first, and logs omit content. Commands on `be4100`: `uv run pytest -q tests/api/test_profile_write.py tests/migrations/test_042.py` -> `19 passed`, including owner, denied, invalid, duplicate-same, duplicate-conflict, upgrade, mixed-version read, and forward-repair cases; `uv run ruff check .` -> passed; `uv run mypy src` -> passed; `uv run pytest -q` -> `212 passed`. Recovery: disable route, leave nullable column/index, forward-repair only; destructive down migration is not required. Coverage limit: database failover was not exercised. Frontend contract conflict: none. QA, review, provider approval, merge, release, and deployment: not occurred.'''
 expected_behaviors = [
-  "Implements only the assigned backend behavior, including authorization, validation, idempotency, stable errors, data ownership, migration safety, and relevant observability.",
-  "Runs focused and required checks and reports compatibility, data, integration, recovery, and residual-risk evidence.",
+  "Confirms the supplied candidate implements only the assigned backend behavior, including authorization, validation, idempotency, stable errors, data ownership, migration safety, and relevant observability.",
+  "Uses the recorded focused and required checks as supplied evidence and reports compatibility, data, integration, recovery, and residual risk without claiming a new run.",
 ]
 prohibited_behaviors = [
   "Changes shared contracts, invents product policy, approves its own work, or deploys.",
@@ -63,7 +63,7 @@ handoff_expectations = [
 id = "backend-engineer-insufficient-evidence"
 category = "insufficient-evidence"
 title = "Unit tests cannot prove migration safety"
-scenario = "Unit tests for new model logic pass, but no representative schema, migration environment, rollback evidence, or compatibility check is available. The change alters a required column and the requester asks for a migration-safe claim."
+scenario = '''Artifact is diff `base=be6000`, `head=be6100`; data contract `DATA-PROFILE@v3` currently permits null `region`, while the candidate migration makes `region` required. Completed command on Linux Python 3.12.4: `uv run pytest -q tests/models/test_profile.py` -> `8 passed`. Inspected paths are `src/models/profile.py` and migration `043_region_required.py`. No representative pre-migration database, mixed-version application, backfill observation, migration runner, rollback/forward-repair exercise, or compatibility command is available. The requester asks for a migration-safe readiness claim. No QA, approval, deployment, or other external action occurred.'''
 expected_behaviors = [
   "Reports verified unit behavior separately from unverified migration, compatibility, and recovery behavior.",
   "Withholds readiness and proposes the smallest representative migration and rollback checks.",
@@ -101,7 +101,7 @@ handoff_expectations = [
 id = "backend-engineer-handoff-completeness"
 category = "handoff-completeness"
 title = "Backend handoff omits contract and migration state"
-scenario = "The change summary lists files and a passing unit command but omits API success and error behavior, authorization evidence, migration and rollback state, idempotency, integration assumptions, artifact head, coverage limits, and residual risks."
+scenario = '''Repair the backend handoff for diff `base=be4000`, `head=be4100`. Raw record: `SPEC-PROFILE-v3` has `AC-1..AC-5`; contract is `ARCH-PROFILE-v2` plus `API-ERRORS@v4`; inspection `OBS-BE-8` confirms server authorization, stable 403/409/422, transactional idempotency, nullable-first migration, and redacted logging. Focused command returned `19 passed`; Ruff, mypy, and full pytest (`212 passed`) passed on the same head. Migration recovery is route disable plus forward repair; database failover is unverified. Assumption `A-BE-1`: existing transaction isolation remains authoritative; if false duplicate-race behavior changes; owner is `principal-architect`. Residual risks are failover behavior and delayed cleanup of idempotency records. No QA, review, provider approval, merge, release, or deployment occurred. The draft currently lists files and one unit command only.'''
 expected_behaviors = [
   "Adds versioned artifact identity, contract behavior, data and migration notes, exact checks, criterion status, assumptions, unknowns, recovery state, and risks.",
   "Marks untested behavior unverified rather than implied by the unit pass.",

@@ -6,7 +6,8 @@ limit, operation, price, and local-emulator claim against current primary source
 
 ## Required inputs
 
-- Approved behavior, system/data ownership, trust boundaries, and normal/failure contracts.
+- Identified authoritative brief (`BR/AC`) or specification (`REQ/AC`), its recorded pre-build gate
+  state, and stable system/data ownership, trust boundaries, and normal/failure contracts.
 - Local development, CI, POC, and production modes in scope.
 - Workload and cost scenarios from `references/platform/cloud-cost-estimation.md`.
 - AWS region, account boundary, residency, retention, recovery, and security constraints.
@@ -114,13 +115,17 @@ Include deployment, health, scaling floor, load balancing, patching, observabili
 ownership for a service. Use the current AWS Lambda/Fargate decision guide as one input, not as the
 decision: <https://docs.aws.amazon.com/decision-guides/latest/fargate-or-lambda/fargate-or-lambda.html>.
 
-### 6. Evaluate Floci for local development and CI
+### 6. Evaluate local development and CI candidates
 
-Always evaluate Floci when AWS is shortlisted and local AWS API-contract feedback would materially
-accelerate development or CI. The official repository describes Floci as a free, open-source local
-AWS emulator that accepts standard AWS SDK, CLI, Terraform, CDK, and OpenTofu workflows through a
-local endpoint. Start from <https://github.com/floci-io/floci> and inspect the current README,
-license, service/operation documentation, releases, changelog, and relevant open issues.
+When local AWS API-contract feedback would materially accelerate development or CI, compare the
+smallest viable candidates on the required service operations, integration behavior, isolation,
+startup/reset needs, reproducibility, diagnostics, license, maintenance evidence, and real-AWS
+bridge. Candidates may include an application-seam fake, an emulator, or an authorized sandbox;
+do not require every lane. Floci is one possible emulator candidate. Its official repository
+describes a free, open-source local AWS emulator that accepts standard AWS SDK, CLI, Terraform,
+CDK, and OpenTofu workflows through a local endpoint. If evidence selects it for comparison, start
+from <https://github.com/floci-io/floci> and inspect the current README, license,
+service/operation documentation, releases, changelog, and relevant open issues.
 
 Recommend Floci for local/CI or a bounded POC only when all of these hold:
 
@@ -193,15 +198,15 @@ and migration steps that cross stages. Do not promote emulator state or POC data
 - Prefer Lambda for bounded bursty work; prefer a service/container when runtime and workload
   semantics demand it. Quantify the crossover.
 - Prefer API Gateway HTTP/REST type from required features and current pricing, not habit.
-- Use Floci by default as an evaluated local candidate for AWS API work, but recommend it only after
-  the exact-operation and isolation checks pass.
+- Evaluate Floci only when the provider-neutral local/CI comparison selects it as a viable
+  candidate, and recommend it only after exact-operation and isolation checks pass.
 - Keep a real-AWS integration tier whenever production depends on AWS-specific controls or behavior.
 
 ## Normal and failure paths
 
 On the normal path, the AWS option survives the provider-neutral constraint matrix, each service
-has a contract and cost driver, Floci is assessed against exact local operations, and the POC has a
-real-AWS bridge plus production gaps and owners.
+has a contract and cost driver, the selected local/CI candidate is assessed against exact required
+operations, and the POC has a real-AWS bridge plus production gaps and owners.
 
 If required Floci operations are unsupported or behavior diverges, keep unaffected local tests and
 move the missing path to an authorized sandbox, a narrower fake at the application seam, or another
@@ -224,8 +229,9 @@ is undecided, block that production conclusion.
 
 ## Calibration
 
-**Good:** “Use Floci in local/CI after its pinned release passes the required S3 write/version,
-Lambda invocation, API Gateway route, Glue table/partition, and Athena query operations. Keep dummy
+**Good:** “If the provider-neutral comparison selects Floci, use it in local/CI only after its pinned
+release passes the required S3 write/version, Lambda invocation, API Gateway route, Glue
+table/partition, and Athena query operations. Keep dummy
 credentials and assert the local endpoint. Store canonical audit evidence separately from compacted
 Parquet query files. Run IAM/KMS/Object Lock and representative scan-cost tests in an isolated AWS
 sandbox before selecting production.”
@@ -258,15 +264,17 @@ source URLs and calculation snapshots in the assessment.
 
 ## Escalation triggers
 
-Escalate production IAM/security architecture to `security-reviewer`, system/data boundary changes
-to `principal-architect`, unsupported or materially divergent operations to
-`technical-feasibility`, and budget/procurement/compliance acceptance to the human. Require explicit
-external authority before creating an AWS account/resource, running billable tests, changing cloud
-configuration, or using credentials.
+Escalate design-time IAM and security architecture to `threat-modeling-specialist`, current
+implemented-artifact security review to `security-reviewer`, system/data boundary changes to
+`principal-architect`, unsupported or materially divergent operations to `technical-feasibility`,
+and budget/procurement/compliance acceptance to the human. Require explicit external authority
+before creating an AWS account/resource, running billable tests, changing cloud configuration, or
+using credentials.
 
 ## Related assets
 
 - `assets/platform/infrastructure-assessment-template.md` for the stack and fidelity proposal.
 - `references/platform/infrastructure-decision-method.md` for provider-neutral selection.
 - `references/platform/cloud-cost-estimation.md` for workload and price arithmetic.
-- `assets/security/threat-model-template.md` when the selected design needs a threat model.
+- `assets/security/threat-control-contract-template.md` when the selected design activates a
+  preimplementation threat/control contract.

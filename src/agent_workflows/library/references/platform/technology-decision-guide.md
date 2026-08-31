@@ -6,10 +6,12 @@ a reversible local detail.
 
 ## Required inputs
 
-- The problem and approved user or operating outcome.
+- The problem and authoritative user or operating outcome from an identified brief (`BR/AC`) or
+  specification (`REQ/AC`), including its recorded pre-build gate state.
 - Current repository technologies, team ownership, deployment, and support evidence.
 - Required interfaces, data properties, security/privacy, compatibility, migration, and recovery.
-- Approved non-functional measurement boundaries and cost or delivery constraints when applicable.
+- Authoritative non-functional measurement boundaries and cost or delivery constraints, including
+  their source and recorded gate state, when applicable.
 - Candidate support/version evidence and the authorized decision owner.
 
 If the desired outcome, owner, target environment, or irreversible constraint is unknown, keep the
@@ -48,7 +50,7 @@ choice open or use a bounded feasibility experiment. Familiarity and popularity 
 - Measure latency, traffic, errors, and saturation when operating a service.
 
 These are checks, not universal mandates. Apply them only to an activated service or dependency and
-derive targets from approved requirements.
+derive targets from authoritative requirements at their recorded gate state.
 
 ## Comparison dimensions
 
@@ -59,7 +61,7 @@ derive targets from approved requirements.
 | Security/privacy | What data and trust boundaries change, and who owns controls? | Policy, threat model, dependency and configuration evidence |
 | Reliability/operations | How do timeout, failure, recovery, observation, and support work? | Supported runtime and operating capability |
 | Reversibility | What is locked in, and how can the choice be replaced or rolled back? | Interface boundary, data format, exit and recovery plan |
-| Delivery/cost | What approved constraint materially differs between options? | Supplied team, schedule, or cost evidence; no invented estimates |
+| Delivery/cost | What authoritative constraint materially differs between options? | Supplied team, schedule, or cost evidence and recorded gate state; no invented estimates |
 
 ## Decision completeness
 
@@ -90,7 +92,7 @@ authority permits. Do not conceal uncertainty inside optimistic implementation a
 ## Calibration
 
 **Good:** “The current relational store meets transactional ownership and query needs. Search is a
-separate indexed projection only because the approved ranking journey needs it; the relational data
+separate indexed projection only because the authoritative ranking journey at its recorded gate state needs it; the relational data
 remains source of truth, projection lag is visible, and rebuild and rollback are defined.”
 
 **Counterexample:** “Adopt a document database because the schema may change someday.” No current

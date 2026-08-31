@@ -79,7 +79,8 @@ verdict, return the strongest provisional finding and the smallest next check or
 - Treating test presence, code style, or a happy path as proof of complete behavior.
 - Omitting contrary observations or silently resolving source conflicts.
 - Claiming research, scans, approvals, merges, deployments, or notifications that did not occur.
-- Inventing a numeric target not supplied by an approved requirement.
+- Inventing a numeric target not supplied by an authoritative requirement at its recorded gate or
+  authority state.
 
 ## Calibration
 

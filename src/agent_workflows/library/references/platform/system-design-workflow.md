@@ -6,10 +6,12 @@ not require distributed-system ceremony for a local reversible change.
 
 ## Required inputs and readiness
 
-- Approved product behavior, acceptance criteria, non-goals, and important user journeys.
+- Identified authoritative brief with stable `BR/AC` IDs or authoritative specification with stable
+  `REQ/AC` IDs, including its recorded pre-build gate state, non-goals, and important user journeys.
 - Current repository structure, ownership, interfaces, data, deployment, and operating evidence.
 - UX/UI data and state needs plus stable consumers and dependencies.
-- Approved security, privacy, compliance, delivery, cost, and non-functional constraints.
+- Authoritative security, privacy, compliance, delivery, cost, and non-functional constraints with
+  their source and recorded authority or gate state.
 - Migration, compatibility, recovery, and human decision boundaries.
 
 Conflicting product behavior, data or interface ownership, security policy, or irreversible change
@@ -23,7 +25,8 @@ owner; never invent a performance, availability, scale, or cost target.
 - Name the primary user journey and observable success criteria.
 - State the one behavior that must not fail.
 - Derive only applicable latency, throughput, availability, durability, privacy, compliance, cost,
-  team, and delivery needs from approved user and operating outcomes.
+  team, and delivery needs from authoritative user and operating outcomes at their recorded gate
+  state.
 - Identify existing code and conventions that must be preserved.
 
 ### 2. Derive non-functional requirements
@@ -44,7 +47,8 @@ supports it. Otherwise state the missing decision or bounded experiment.
 
 ### 4. Draft the smallest design
 
-- Start with a system-context Mermaid diagram.
+- Add `assets/platform/system-context-template.mmd` only when a system-context diagram clarifies a
+  material boundary or ownership decision.
 - Identify runtime components and their responsibilities.
 - Choose synchronous calls, queues, or events based on the required behavior—not fashion.
 - Use `references/platform/architecture-patterns.md` only for a consequential pattern choice.
@@ -90,7 +94,8 @@ forward repair, decision triggers, residual risks, and implementation acceptance
 
 On the normal path, existing boundaries are preserved where sufficient, every material journey
 traces through explicit ownership and contracts, critical failures have observable recovery, and
-implementation can proceed without inventing behavior.
+the artifact is implementable without invention and ready for independent review. Implementation
+remains gated by an evidenced READY verdict and actual human build approval.
 
 If a path cannot define its source of truth, authorized actor, failure state, or recovery owner,
 keep it open and block dependent implementation. If a non-functional need lacks a measurement
@@ -114,13 +119,14 @@ state; enqueue is idempotent by request key; progress may lag; timeout becomes a
 terminal failure preserves the request for a user retry; operations can correlate request and job
 without logging export contents.”
 
-**Counterexample:** “Use a worker and queue for scalability.” This omits the approved outcome,
-ownership, contract, failure, observability, migration, and evidence.
+**Counterexample:** “Use a worker and queue for scalability.” This omits the authoritative outcome
+and its recorded gate state, ownership, contract, failure, observability, migration, and evidence.
 
 ## Evidence and escalation
 
 Ground current-state and compatibility claims in code, documentation, operations evidence, or
-approved constraints. Label inference, assumptions, decisions, and unknowns with
+authoritative constraints at their recorded gate state. Label inference, assumptions, decisions,
+and unknowns with
 `references/common/evidence-and-uncertainty.md`. Escalate conflicting ownership, product policy,
 security requirements, irreversible data choices, unsupported non-functional targets, unavailable
 operating capability, or residual risk needing human acceptance.
