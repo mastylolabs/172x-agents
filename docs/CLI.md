@@ -22,6 +22,9 @@ Use repeatable `--only` values for a focused installation:
 
 ```bash
 agents install codex --only principal-architect
+agents install codex --only principal-infrastructure-architect
+agents install codex --only threat-modeling-specialist
+agents install codex --only operational-readiness-reviewer
 agents install codex --only principal-architect --only principal-engineer
 agents install codex --only dev-loop
 ```
@@ -120,6 +123,11 @@ agents --workflow WORKFLOW_ID [--target PATH] [--no-launch]
 `list` reports whether globally installed specialist skills are current. `domains`, `workflows`,
 and `show` read the bundled Markdown catalog; the latter two also recognize validated local
 workflow Markdown at `.172x/workflows/` when a target is supplied.
+
+The bundled `dev` and `dev-loop` workflows accept bounded work that does not require a separate
+frontend, backend, security, operational, product, UX, architecture, infrastructure, or threat-
+modeling specialist review. Materially specialist work routes to a larger reviewed workflow or a
+project-owned workflow. The CLI does not interpret optional graphs or execute roles.
 
 Selecting a bundled workflow validates its global Forge skill, writes ignored
 `.172x/active-workflow`, adds `.172x/` to local Git exclude when available, and optionally launches

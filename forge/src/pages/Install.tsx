@@ -75,7 +75,7 @@ export default function Install() {
                   Entire 172X library
                 </span>
                 <span className="mt-1 block text-[13px] text-muted-foreground">
-                  Install every reviewed specialist and workflow.
+                  Install every editorially reviewed specialist and bundled workflow.
                 </span>
               </button>
               <button

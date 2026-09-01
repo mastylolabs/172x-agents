@@ -44,7 +44,8 @@ Authority order and conflict-resolution decision:
 | BR-1 | | | | |
 
 Do not turn an unsourced performance, scale, cost, availability, or schedule preference into a
-constraint.
+constraint. Preserve `BR-*` IDs across revisions; downstream brief-based work traces `BR/AC`, while
+an authoritative Product Specification at its recorded pre-build gate state supplies `REQ/AC`.
 
 ## Acceptance criteria
 
@@ -55,7 +56,8 @@ constraint.
 - Trigger or event:
 - Observable result:
 - Acceptable evidence:
-- Status: satisfied / not satisfied / unverified / blocked
+- Status: satisfied / not satisfied / unverified / not applicable
+- Blocking decision, if any: none / DEC-<number>
 
 ## Evidence and uncertainty ledger
 
@@ -99,10 +101,3 @@ constraint.
 - Unresolved decisions and owner:
 - Residual risks:
 - Human-gate and external-action state:
-
-## Calibration excerpt
-
-**Good:** “AC-3 names the account owner, empty-export condition, approved observable result, source,
-and evidence. Navigation behavior remains blocked on DEC-2 and is not disguised as an assumption.”
-
-**Bad:** “Build a scalable, intuitive export with sensible defaults.”

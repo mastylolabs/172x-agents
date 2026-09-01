@@ -32,11 +32,16 @@ experimental; see [experimental status](DEV_LOOP_VALIDATION.md) before using it.
 
 ## Build from a documented vision
 
-The `idea-to-build` workflow turns your idea, vision, and named documentation into a reviewed build brief, compatible UX/UI and backend architecture, stable contracts, implementation, QA, and independent review.
+The `idea-to-build` workflow turns your idea, vision, and named documentation into a traceable
+build brief, compatible UX/UI and architecture, conditional preimplementation threat and
+infrastructure assessment, an explicit human build gate, implementation, QA, applicable specialist
+and operational-readiness review, and a final human decision.
 
 ## Go from idea to product
 
-The `idea-to-product` workflow composes discovery, research, feasibility, product specification, UX/UI, architecture, implementation, QA, specialist review, and human approval.
+The `idea-to-product` workflow adds discovery, research, feasibility, and product specification,
+then follows the same reviewed build path through UX/UI, architecture, conditional specialist
+contracts, implementation, QA, specialist review, and human decisions.
 
 Use the complete workflow or create a smaller Markdown workflow containing only the roles you need.
 

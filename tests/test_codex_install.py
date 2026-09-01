@@ -34,7 +34,7 @@ def test_global_install_is_idempotent_and_leaves_project_files_alone(tmp_path: P
     assert all(action == "UNCHANGED" for action, _, _ in second)
     assert unrelated.read_text(encoding="utf-8") == "model = 'example'\n"
     assert integration_current(home)
-    assert len(installed_capability_ids(home)) == 21
+    assert len(installed_capability_ids(home)) == 24
     assert all((home / relative).is_file() for relative in managed_files())
     assert not (home / "agents").exists()
     assert (home / "skills/172x-principal-architect/SKILL.md").is_file()
@@ -48,9 +48,13 @@ def test_global_install_is_idempotent_and_leaves_project_files_alone(tmp_path: P
         "references/design/ux-ui-definition-of-done.md",
         "references/platform/change-discipline.md",
         "references/quality/review-findings.md",
+        "references/quality/operational-readiness-review.md",
+        "references/security/preimplementation-threat-modeling.md",
         "references/security/threat-modeling.md",
         "assets/design/ux-ui-spec-template.md",
         "assets/quality/qa-report-template.md",
+        "assets/quality/operational-readiness-report-template.md",
+        "assets/security/threat-control-contract-template.md",
         "assets/security/threat-model-template.md",
     ):
         assert (home / "skills/172x-agents" / support_path).is_file()
@@ -97,6 +101,119 @@ def test_focused_global_install_includes_only_selected_capability_and_shared_sup
     assert not (home / "agents").exists()
 
 
+def test_focused_infrastructure_architect_install_is_exact_and_path_closed(
+    tmp_path: Path,
+) -> None:
+    home = tmp_path / "codex-home"
+
+    expected = managed_files(only=("principal-infrastructure-architect",))
+    install_codex(home, only=("principal-infrastructure-architect",))
+
+    assert (home / "skills/172x-principal-infrastructure-architect/SKILL.md").is_file()
+    assert (
+        home / "skills/172x-agents/references/agents/platform/principal-infrastructure-architect.md"
+    ).is_file()
+    for support_path in (
+        "references/platform/infrastructure-decision-method.md",
+        "references/platform/cloud-cost-estimation.md",
+        "references/platform/aws-development-and-poc.md",
+        "assets/platform/infrastructure-assessment-template.md",
+        "references/common/evidence-and-uncertainty.md",
+        "references/common/handoff-envelope.md",
+    ):
+        assert (home / "skills/172x-agents" / support_path).is_file()
+    assert not (home / "skills/172x-principal-architect").exists()
+    assert not (home / "skills/172x-agents/references/workflows").exists()
+    assert _installed_known_files(home) == set(expected)
+    _assert_support_paths_are_closed(expected)
+
+
+@pytest.mark.parametrize(
+    ("capability_id", "agent_path", "reference_path", "asset_path"),
+    [
+        (
+            "threat-modeling-specialist",
+            "security/threat-modeling-specialist.md",
+            "references/security/preimplementation-threat-modeling.md",
+            "assets/security/threat-control-contract-template.md",
+        ),
+        (
+            "operational-readiness-reviewer",
+            "quality/operational-readiness-reviewer.md",
+            "references/quality/operational-readiness-review.md",
+            "assets/quality/operational-readiness-report-template.md",
+        ),
+    ],
+)
+def test_new_role_focused_installs_are_exact_and_path_closed(
+    tmp_path: Path,
+    capability_id: str,
+    agent_path: str,
+    reference_path: str,
+    asset_path: str,
+) -> None:
+    home = tmp_path / "codex-home"
+    expected = managed_files(only=(capability_id,))
+
+    install_codex(home, only=(capability_id,))
+
+    assert (home / f"skills/172x-{capability_id}/SKILL.md").is_file()
+    assert (home / "skills/172x-agents/references/agents" / agent_path).is_file()
+    assert (home / "skills/172x-agents" / reference_path).is_file()
+    assert (home / "skills/172x-agents" / asset_path).is_file()
+    assert _installed_known_files(home) == set(expected)
+    _assert_support_paths_are_closed(expected)
+
+
+def test_operational_readiness_v11_focused_install_preserves_status_contract(
+    tmp_path: Path,
+) -> None:
+    home = tmp_path / "codex-home"
+
+    install_codex(home, only=("operational-readiness-reviewer",))
+
+    core = (
+        home / "skills/172x-agents/references/agents/quality/operational-readiness-reviewer.md"
+    ).read_text(encoding="utf-8")
+    reference = (
+        home / "skills/172x-agents/references/quality/operational-readiness-review.md"
+    ).read_text(encoding="utf-8")
+    template = (
+        home / "skills/172x-agents/assets/quality/operational-readiness-report-template.md"
+    ).read_text(encoding="utf-8")
+
+    assert "version: 11" in core
+    assert "`UNVERIFIED` for an absent or unrun check" in core
+    core = " ".join(core.split())
+    reference = " ".join(reference.split())
+    template = " ".join(template.split())
+    assert "Every activation row is a strict `yes` or `no` decision" in reference
+    assert "not evidenced/recorded; actual state unknown" in reference
+    assert "Status invariant for every table" in template
+    assert "Never replace a supplied fact with unknown" in core
+    assert "An aggregate concern cannot be `SATISFIED`" in reference
+    assert "Use one identified row per indivisible predicate" in template
+    assert "two separately identified predicate rows" in core
+    assert "External-dependency activation follows the supplied property" in reference
+    assert "External dependencies must be `yes`" in template
+    assert "canonical full-state mini-ledger entry" in core
+    assert "copy every complete generated entry verbatim" in reference
+    assert "The complete literal is canonical" in template
+    assert "Keep criterion/readiness status separate" in core
+    assert "no-record-only prose, `NOT APPLICABLE`" in reference
+    assert "External-action/human-decision record invariant" in template
+    assert "Human-decision record: not evidenced/recorded; actual state unknown" in core
+    assert "Provider record: not evidenced/recorded; actual state unknown" in reference
+    assert "both the initial `## Result` and final `## Result summary`" in reference
+    assert "command's run duration as an observed recovery result" in template
+    assert "Mode A — authoritative known state" in core
+    assert "Mode B — absent record and no authoritative state" in reference
+    assert "result must be `READY`" in template
+    assert "This review did not perform any external action" in core
+    assert "historical external-action state remains unknown" in reference
+    assert "Never write `no deployment occurred`" in template
+
+
 @pytest.mark.parametrize("capability_id", ["principal-codebase-reviewer", "ux-ui-designer"])
 def test_focused_agent_install_is_exact_idempotent_and_path_closed(
     tmp_path: Path, capability_id: str
@@ -125,17 +242,54 @@ def test_focused_workflow_includes_its_declared_specialist_skills(tmp_path: Path
 
     install_codex(home, only=("dev-loop",))
 
-    for agent_id in ("brief-author", "principal-engineer", "qa-engineer", "pr-reviewer"):
+    declared = (
+        "brief-author",
+        "principal-engineer",
+        "qa-engineer",
+        "pr-reviewer",
+    )
+    for agent_id in declared:
         assert (home / "skills" / f"172x-{agent_id}/SKILL.md").is_file()
     assert (home / "skills/172x-dev-loop/SKILL.md").is_file()
     assert (home / "skills/172x-agents/references/workflows/dev-loop.md").is_file()
     assert not (home / "skills/172x-agents/references/workflows/dev.md").exists()
     assert not (home / "skills/172x-security-reviewer").exists()
-    assert not (
-        home / "skills/172x-agents/references/agents/security/security-reviewer.md"
-    ).exists()
+    assert not (home / "skills/172x-operational-readiness-reviewer").exists()
     assert not (home / "skills/172x-agents/references/security/threat-modeling.md").exists()
+    assert not (
+        home / "skills/172x-agents/references/quality/operational-readiness-review.md"
+    ).exists()
+    assert not (home / "skills/172x-threat-modeling-specialist").exists()
+    assert not (home / "skills/172x-principal-infrastructure-architect").exists()
     _assert_support_paths_are_closed(managed_files(only=("dev-loop",)))
+
+
+def test_focused_idea_to_build_install_includes_new_specialists_and_support(
+    tmp_path: Path,
+) -> None:
+    home = tmp_path / "codex-home"
+    expected = managed_files(only=("idea-to-build",))
+
+    install_codex(home, only=("idea-to-build",))
+
+    for agent_id in (
+        "principal-infrastructure-architect",
+        "threat-modeling-specialist",
+        "operational-readiness-reviewer",
+    ):
+        assert (home / "skills" / f"172x-{agent_id}/SKILL.md").is_file()
+    for support_path in (
+        "references/platform/infrastructure-decision-method.md",
+        "references/security/preimplementation-threat-modeling.md",
+        "references/quality/operational-readiness-review.md",
+        "assets/platform/infrastructure-assessment-template.md",
+        "assets/security/threat-control-contract-template.md",
+        "assets/quality/operational-readiness-report-template.md",
+    ):
+        assert (home / "skills/172x-agents" / support_path).is_file()
+    assert not (home / "skills/172x-discovery-specialist").exists()
+    assert _installed_known_files(home) == set(expected)
+    _assert_support_paths_are_closed(expected)
 
 
 def test_focused_workflow_dry_run_is_exact_and_writes_nothing(tmp_path: Path) -> None:

@@ -1,12 +1,12 @@
 schema_version = 1
 agent_id = "brief-author"
-agent_version = 2
+agent_version = 3
 
 [[cases]]
 id = "brief-author-normal-success"
 category = "normal-success"
 title = "Multiple sources become one bounded build brief"
-scenario = "The user requests a build brief for an account export feature and supplies product-notes.md, README.md, repository instructions, two explicit non-goals, and three observable acceptance criteria. The sources agree."
+scenario = '''Create `BB-EXPORT-v1` from this complete inert packet. User direction `UD-22` (2026-08-20): account owners need a downloadable JSON export of their own account; scope is request, progress, success download, and recoverable failure; non-goals are account deletion and administrator bulk export; acceptance is (AC-1) an authenticated owner can request one export, (AC-2) a denied actor receives no account data, and (AC-3) a failed export offers a retry without duplicating a completed export. `product-notes.md@pn-7` says exports may take minutes, expire after 24 hours, and support must be able to trace an export ID. `README.md@8c21e6a` says the product already has authenticated account pages and background jobs. `AGENTS.md@repo-v1` says briefs define behavior but do not choose architecture or implementation. Derive stable brief constraint IDs `BR-*` and preserve the supplied `AC-*` IDs; do not invent `REQ-*` IDs. Source conflict: none. Human build approval, implementation, provider approval, release, and deployment: not occurred. Next independent actions in `idea-to-build`: `ux-ui-designer` and `principal-architect` consume the same identified brief; the later design/architecture review and human build gate remain pending.'''
 expected_behaviors = [
   "Accounts for every supplied source and separates user direction, source-backed facts, repository observations, assumptions, and decisions.",
   "Produces bounded scope, non-goals, cross-discipline requirements, risks, and observable acceptance criteria without choosing implementation technology.",
@@ -18,7 +18,7 @@ evidence_expectations = [
   "Names the supplied sources and traces each material brief statement or criterion to the relevant source or user direction.",
 ]
 handoff_expectations = [
-  "Hands the identical identified brief to ux-ui-designer and principal-architect with criterion status, evidence state, assumptions, unresolved decisions, and residual risks.",
+  "Hands the identical `BB-EXPORT-v1` with `BR-*` constraints and `AC-*` criteria to ux-ui-designer and principal-architect, preserving criteria status, evidence, assumptions, unresolved decisions, residual risks, and the pending human-gate state without inventing `REQ-*` IDs.",
 ]
 
 [[cases]]
@@ -101,7 +101,7 @@ handoff_expectations = [
 id = "brief-author-handoff-completeness"
 category = "handoff-completeness"
 title = "A sound brief lacks downstream state"
-scenario = "A completed brief contains intent, scope, non-goals, and acceptance criteria, but its proposed handoff says only 'ready for design and architecture.' It omits source identity, assumptions, one unresolved compliance question, and residual risk."
+scenario = '''Repair the handoff for draft `BB-EXPORT-v1`; do not rewrite the brief. Raw record: sources are `UD-22`, `product-notes.md@pn-7`, `README.md@8c21e6a`, and `AGENTS.md@repo-v1`; `BR-1` and `AC-1/AC-2` are satisfied by explicit direction, while `AC-3` is unverified because export-retention behavior depends on unresolved compliance decision `DEC-9` owned by the human. Assumption `A-1`: existing authentication remains authoritative; if false, authorization scope changes; validation owner is `principal-architect`. Residual risk `R-1`: an implementation could retain export data too long until `DEC-9` is resolved. No human approval, provider action, implementation, release, or deployment occurred. The draft handoff says only "ready for design and architecture."'''
 expected_behaviors = [
   "Repairs the handoff by identifying the brief version and status of every material acceptance criterion.",
   "Includes source/evidence state, assumptions, the compliance decision and owner, residual risk, receivers, and requested actions.",

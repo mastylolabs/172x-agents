@@ -6,7 +6,8 @@ specific decision uncertainty; it is not an early production implementation.
 
 ## Required inputs
 
-- The discovery brief and requested outcome.
+- The discovery brief and requested outcome; or, for a later pre-build experiment, an identified
+  authoritative brief (`BR/AC`) or specification (`REQ/AC`) and its recorded pre-build gate state.
 - Constraints for environment, compatibility, security, privacy, cost, delivery, and operations.
 - Current system context, dependencies, representative inputs, and authoritative documentation.
 - The decision owner, decision deadline when supplied, and what downstream scope depends on it.
@@ -22,7 +23,7 @@ read-only inspection may proceed and must retain the unknown.
 | --- | --- | --- |
 | `FEASIBLE` | Current evidence supports the outcome within every material supplied constraint | Evidence, conditions, remaining risk, and what was not tested |
 | `CONDITIONALLY_FEASIBLE` | The outcome works only if named decisions, dependencies, limits, or mitigations hold | Each condition, owner, validation, and impact if false |
-| `INFEASIBLE` | Reproducible evidence shows a material approved constraint cannot be met | Failed constraint, evidence, considered alternatives, and decision implication |
+| `INFEASIBLE` | Reproducible evidence shows a material authoritative constraint at its recorded gate state cannot be met | Failed constraint, evidence, considered alternatives, and decision implication |
 | `UNKNOWN` | Evidence cannot yet discriminate the material outcome | Missing evidence, bounded next experiment or decision, and cost of uncertainty |
 
 “Likely feasible” is not a fifth verdict. Express uncertainty in conditions and evidence state.
@@ -41,7 +42,7 @@ read-only inspection may proceed and must retain the unknown.
    boundary with representative inputs and a predeclared decision threshold. Prefer read-only and
    disposable work.
 5. **Bound the method.** State environment, versions, data, commands, safety constraints, time or
-   cost bound if approved, and qualities the experiment cannot establish.
+   cost bound if authorized, and qualities the experiment cannot establish.
 6. **Run only when authorized and possible.** Preserve raw observations, failed attempts, and
    environmental differences. Do not tune the method after seeing output without recording the
    change.
@@ -56,7 +57,7 @@ read-only inspection may proceed and must retain the unknown.
 | --- | --- | --- |
 | Library or format compatibility | Target-version prototype with representative valid and invalid samples | Production integration, licensing, or long-term support |
 | Interface viability | Contract spike against the documented producing and consuming boundary | Operational reliability or final architecture |
-| Performance constraint | Representative workload at the approved measurement boundary with baseline and environment | Other workloads, production capacity, or an invented target |
+| Performance constraint | Representative workload at the authoritative measurement boundary and its recorded gate state, with baseline and environment | Other workloads, production capacity, or an invented target |
 | Migration viability | Disposable representative schema/data rehearsal with validation and recovery path | Production duration or zero operational risk |
 | External dependency behavior | Authorized sandbox/read-only cases for success, timeout, rate limit, malformed response, and recovery | Provider availability guarantees or future behavior |
 | Security assumption | Minimal threat path, control observation, and negative case in a safe environment | Absence of vulnerabilities outside the bounded surface |
@@ -82,7 +83,8 @@ a new architecture or policy decision, stop rather than expanding the prototype.
 - Changing data, production state, vendor accounts, or spend without explicit authority.
 - Claiming production reliability, security, scale, or delivery schedule from a disposable spike.
 - Hiding failed attempts or rerunning with new thresholds until the result appears favorable.
-- Inventing performance, cost, availability, or delivery targets not supplied by approved inputs.
+- Inventing performance, cost, availability, or delivery targets not supplied by authoritative
+  inputs at their recorded authority or gate state.
 - Passing prototype code to implementation as production-ready.
 
 ## Calibration
@@ -112,6 +114,6 @@ support state is material and unresolved; or no bounded experiment can reduce th
 ## Related assets
 
 - `assets/platform/feasibility-assessment-template.md` for verdict, experiment, and handoff state.
-- `assets/platform/architecture-decision-record-template.md` when approved feasibility leads to a
+- `assets/platform/architecture-decision-record-template.md` when evidenced feasibility informs a
   consequential architecture choice.
 - `references/platform/architecture-patterns.md` only when pattern viability is the tested unknown.

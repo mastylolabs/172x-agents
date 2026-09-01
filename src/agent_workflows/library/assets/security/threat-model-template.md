@@ -36,12 +36,27 @@ external provider approval.
 - Direct observation or reproduction:
 - Exploitability and impact rationale:
 - Classification: confirmed vulnerability | material risk | hardening opportunity | unknown
+- Finding lifecycle: MF | NH | Q
+- Lifecycle state: open | resolved | declined with accepted rationale | answered with evidence
+- Blocking effect on verdict or criterion:
 - Required mitigation and owner:
 - Retest or pass condition:
+- Current-head disposition evidence and refreshed QA/security evidence:
 - Residual risk:
 
 Cover only activated authentication, authorization, validation, injection, secrets, dependency,
 logging, privacy, availability, unsafe-default, and recovery paths.
+
+## Finding lifecycle
+
+| Finding ID | Security classification | MF / NH / Q | Open or resolved disposition | Blocking effect | Current-head evidence | Owner and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | |
+
+Preserve specialist classification and translate its unresolved effect into the shared lifecycle.
+An MF closes only after the changed artifact and affected QA/security evidence are current. An NH
+decline requires an evidence-backed rationale accepted by the independent reviewer. A material Q
+requires an evidenced answer or authorized decision.
 
 ## Evidence and uncertainty ledger
 
@@ -85,13 +100,3 @@ logging, privacy, availability, unsafe-default, and recovery paths.
 - Unresolved security, policy, or architecture decisions:
 - Residual risks:
 - External-action state:
-
-## Calibration excerpt
-
-**Good:** “CHANGES_REQUESTED. On head `abc123`, the import route accepts another account's record ID
-without server-side ownership enforcement. The denied-user reproduction succeeds, crossing the
-account trust boundary and exposing sensitive data. Receiver: backend engineer. Pass when ownership
-is enforced at the write boundary and current-head negative QA passes. Other import formats were not
-reviewed.”
-
-**Bad:** “High risk: improve authorization. The scanner probably catches the rest.”

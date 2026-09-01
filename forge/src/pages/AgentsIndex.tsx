@@ -41,7 +41,7 @@ export default function AgentsIndex() {
         <PageHeading
           eyebrow="The library"
           title="Agents"
-          description="A curated set of composable specialists. Every agent is reviewed, scoped, and honest about what it does — and what it leaves to a human."
+          description="A curated set of composable specialists. 172X Reviewed means editorial review against the canonical role contract; behavioral validation is reported separately."
         />
       </div>
 

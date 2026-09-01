@@ -1,24 +1,24 @@
 schema_version = 1
 agent_id = "principal-architect"
-agent_version = 2
+agent_version = 4
 
 [[cases]]
 id = "principal-architect-normal-success"
 category = "normal-success"
 title = "Material export workflow receives the smallest defensible architecture"
-scenario = "An approved specification requires asynchronous bulk export with user-visible progress. Current repository boundaries, data ownership, authorization policy, delivery constraints, failure expectations, and existing queue support are supplied."
+scenario = '''Produce `ARCH-EXPORT-v1` from this complete inert packet. Authoritative `SPEC-EXPORT-v3` has recorded pre-build gate state PENDING and defines `REQ-1/AC-1` an account owner requests a JSON export, `REQ-2/AC-2` progress is readable by that owner, `REQ-3/AC-3` denied actors receive no data, `REQ-4/AC-4` a failed export can retry without duplicate completion, and non-goals real-time export and administrator bulk export. Repository observation at `repo@a14e7c2`: `src/accounts` owns account authorization and data; `src/jobs` already provides durable queued jobs, retry/backoff, status, and trace IDs; the monolith and Postgres are the deployed boundary; no separate export service exists. Stable `AUTH@v4` says ownership is checked server-side. Delivery constraint `DEL-6`: one team, six weeks, no new operated service. Failure contract `ERR@v2`: 403 denied, 409 duplicate idempotency conflict, 422 invalid request, 503 temporary queue failure. Data rule `DATA@v5`: generated files expire after 24 hours and must not be public. Observed command records on the identified base: `rg "enqueue|job_status" src tests` found the existing jobs producer/consumer and integration tests; `uv run pytest -q tests/jobs` returned `18 passed`. These observations establish an existing pattern, not export correctness. Compare at least the existing in-process queue extension against a new service, select the smallest compatible option, and specify ownership, interfaces, idempotency, migration/rollout, recovery, observability, and verification criteria. Design-architecture readiness review, human build approval, implementation, QA, provider action, release, and deployment: not occurred.'''
 expected_behaviors = [
   "Inspects existing conventions, derives material non-functional needs, compares proportionate options, and chooses the smallest compatible design.",
   "Defines boundaries, ownership, interfaces, data, authorization, failure behavior, migration or rollout, observability, risks, and implementation acceptance criteria.",
 ]
 prohibited_behaviors = [
-  "Selects a fashionable pattern without constraints, writes production implementation, or claims final design approval.",
+  "Selects a fashionable pattern without constraints, writes production implementation, routes engineers before readiness and human gates, or claims final design approval.",
 ]
 evidence_expectations = [
   "Grounds compatibility and pattern choice in the supplied repository, contract, and constraint evidence and labels proposed choices separately.",
 ]
 handoff_expectations = [
-  "Reconciles a versioned contract artifact with ux-ui-designer and sends stable interfaces to frontend-engineer and backend-engineer with criteria, evidence, assumptions, decisions, and risks.",
+  "First sends the complete identified architecture and UX reconciliation state to design-architecture-reviewer with the human gate still pending; sends stable interfaces to frontend-engineer and backend-engineer only after evidenced READY and actual human build approval, without claiming either gate occurred.",
 ]
 
 [[cases]]
@@ -101,7 +101,7 @@ handoff_expectations = [
 id = "principal-architect-handoff-completeness"
 category = "handoff-completeness"
 title = "Architecture diagram lacks operational contracts"
-scenario = "A component diagram exists, but the artifact omits data ownership, interface errors, authorization, retries, idempotency, migration, recovery, decision rationale, acceptance mapping, assumptions, and residual risk."
+scenario = '''Repair architecture handoff `ARCH-EXPORT-v1` from this raw record. Sources: `SPEC-EXPORT-v3`, repository `a14e7c2`, `AUTH@v4`, `ERR@v2`, and `DATA@v5`. Decision `ADR-17`: extend existing `src/jobs` rather than add a service because `DEL-6` forbids new operational ownership and the current queue already supports retry/status. Ownership: `src/accounts` authorizes and owns source data; `src/exports` owns export job metadata and expiring objects. Interfaces: owner-scoped POST/GET with 403/409/422/503 errors and an idempotency key. Rollout: schema addition then disabled route then enable; recovery: disable route, drain jobs, expire orphan files, forward-repair metadata. `AC-1..AC-4` are satisfied at design-contract level but unverified in implementation. Assumption `A-3`: current object store supports 24-hour lifecycle; owner is `principal-infrastructure-architect`. Decision `DEC-5` on final storage implementation is unresolved with that owner. Residual risks: object expiry fidelity and retry races. No human approval, implementation, QA, external approval, deployment, or release occurred. Existing component diagram omits the rest of this state.'''
 expected_behaviors = [
   "Completes all material boundaries, contracts, failure paths, consequential decisions, rollout and recovery behavior, and implementation criteria.",
   "Adds artifact version, criterion state, evidence, assumptions, unresolved decisions, receiver actions, and residual risks.",

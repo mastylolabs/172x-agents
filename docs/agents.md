@@ -5,6 +5,10 @@ promises, or replace human authority. Every agent defines a mission, positive an
 input readiness, a numbered role method, conditional decisions, a concrete deliverable, evidence,
 calibration, a complete handoff, and boundaries.
 
+The public **172X Reviewed** badge means editorial review against that canonical role contract. It
+does not mean the role has passed repeated-host behavioral validation. Behavioral evidence is
+reported separately only after the recorded protocol and independent scoring are completed.
+
 ## Choose and load a role
 
 Start with both sides of the role's routing contract: **Use this agent when** identifies work it can
@@ -46,6 +50,7 @@ decorative persona text.
 | Agent | Role |
 | --- | --- |
 | `principal-architect` | Defines system boundaries, ownership, contracts, trade-offs, diagrams, and decision records. |
+| `principal-infrastructure-architect` | Recommends local, CI, POC, and production infrastructure with workload-derived costs, evidence limits, and an evolution path. |
 | `principal-engineer` | Implements bounded, cross-cutting engineering work. |
 | `backend-engineer` | Implements agreed backend behavior against stable contracts. |
 | `frontend-engineer` | Implements accessible frontend behavior against stable UX and backend contracts. |
@@ -58,6 +63,7 @@ decorative persona text.
 | `backend-reviewer` | Independently reviews backend contracts, reliability, and maintainability. |
 | `design-architecture-reviewer` | Tests the Brief, UX/UI, and architecture together before implementation. |
 | `frontend-reviewer` | Independently reviews frontend behavior, accessibility, and maintainability. |
+| `operational-readiness-reviewer` | Independently assesses an exact, QA-backed release candidate for operability, recovery, and owned release risk. |
 | `pr-reviewer` | Synthesizes evidence into a local approval recommendation. |
 | `principal-codebase-reviewer` | Reconstructs intended behavior, assesses an existing codebase against it, and recommends evidence-backed remediation. |
 | `qa-engineer` | Independently verifies acceptance criteria with PASS or FAIL evidence. |
@@ -67,6 +73,7 @@ decorative persona text.
 | Agent | Role |
 | --- | --- |
 | `security-reviewer` | Identifies evidence-backed security risks and mitigations. |
+| `threat-modeling-specialist` | Defines a versioned preimplementation threat and control contract from authoritative product, data, security, and architecture inputs. |
 
 Browse the same catalog in the CLI:
 
@@ -90,6 +97,7 @@ paths, handoff recipients, fixture structure and coverage, package resources, an
 does not run or grade a model. Evidence that an authoring change improved behavior requires repeated
 before/after host runs with the same recorded cases, host/model/settings, loaded support, and
 predeclared repeat count, followed by scoring every retained transcript with the same rubric.
+Passing repository checks therefore supports structural integrity, not behavioral validation.
 
 When changing a role, preserve its ID and narrow authority, update the core and only genuinely
 shared references/assets, increment the version for a material contract change, synchronize its

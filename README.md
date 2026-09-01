@@ -35,6 +35,8 @@ To install only the capabilities you want available in Codex:
 
 ```bash
 agents install codex --only principal-architect --only principal-engineer
+agents install codex --only principal-infrastructure-architect
+agents install codex --only threat-modeling-specialist --only operational-readiness-reviewer
 agents install codex --only dev-loop
 ```
 
@@ -102,27 +104,41 @@ installed or working.
 
 ## Workflows, not another runtime
 
-172X ships focused, operational roles such as Principal Architect, Principal Engineer, QA Engineer,
-Security Reviewer, and Product Specification Specialist. It composes them into four workflows:
+172X ships focused, operational roles such as Principal Architect, Principal Infrastructure
+Architect, Threat Modeling Specialist, Principal Engineer, QA Engineer, Security Reviewer,
+Operational Readiness Reviewer, and Product Specification Specialist. It composes them into four
+workflows:
 
-- `dev` — implementation, independent QA, review, and a human merge decision.
+- `dev` — bounded implementation that does not require separate domain-specialist review,
+  independent QA, final review, and a human merge decision.
 - `dev-loop` — an experimental opt-in loop that can create a branch and provider change request,
-  then use the guarded source-control merge path only after independent approval and recorded checks
-  pass. GitHub is the first implemented adapter.
-- `idea-to-build` — turns documented vision into reviewed design, architecture, implementation, and
-  verification.
-- `idea-to-product` — adds discovery, research, feasibility, and product specification before the
-  build path.
+  then use the guarded source-control merge path for similarly bounded work only after QA,
+  independent approval, and recorded checks pass. GitHub is the first implemented adapter.
+- `idea-to-build` — turns documented vision into reviewed design, architecture, implementation,
+  specialist review, and verification.
+- `idea-to-product` — adds discovery, research, feasibility, and product specification before that
+  reviewed build path.
+
+The larger idea workflows conditionally compose preimplementation threat modeling and
+infrastructure assessment before design/architecture readiness when those concerns are material.
+They conditionally activate operational readiness after QA and specialist review when release
+operation or recovery is material. Work that requires any separate domain-specialist review routes
+to a larger workflow rather than adding an optional graph to `dev` or `dev-loop`.
 
 The project intentionally does not include a workflow engine, database, scheduler, hosted service,
 or bundled MCP server. Provider integrations are narrow, explicit adapters; they do not create a
 background runtime or give agents unrestricted credentials.
 
+The Forge badge **172X Reviewed** means the canonical role received editorial review against the
+library contract: routing, readiness, method, evidence, handoff, calibration, and authority. It
+does not mean repeated-host behavioral validation. Behavioral results require the documented
+manual protocol, retained transcripts, and independent scoring and are reported separately.
+
 ## Use with Codex
 
 The installer creates global Codex skills. In an existing Codex session, open `/skills` and select
-an entry such as **172X · Dev**, **172X · Principal Architect**, or **172X · QA Engineer**. The
-optional catalog skill also supports text selection:
+an entry such as **172X · Dev**, **172X · Principal Infrastructure Architect**, or **172X · QA
+Engineer**. The optional catalog skill also supports text selection:
 
 ```text
 $172x run dev

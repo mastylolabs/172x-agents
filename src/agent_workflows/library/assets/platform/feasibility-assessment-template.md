@@ -7,12 +7,14 @@
 - Assessment artifact and version:
 - Decision owner and requested decision:
 - Outcome being assessed:
+- Invoking discovery artifact or authoritative brief (`BR/AC`)/specification (`REQ/AC`), version,
+  and recorded pre-build gate state when applicable:
 - Scope and non-goals:
 - Verdict rationale in one evidence-backed paragraph:
 
 ## Inputs and authority
 
-| Input or source | Version, location, or retrieval date | Authority and applicability | Conflict or limit |
+| Input or source | Version, location, retrieval date, and gate state | Authority and applicability | Conflict or limit |
 | --- | --- | --- | --- |
 | | | | |
 
@@ -88,19 +90,10 @@ performance constraints. Do not invent a numeric threshold.
 ## Handoff envelope
 
 - Receiver and requested action:
-- Assessment artifact and version:
+- Assessment artifact, invoking source versions, and recorded pre-build gate state when applicable:
 - Acceptance-criteria or outcome status:
 - Evidence state and coverage limits:
 - Assumptions:
 - Unresolved decisions and owner:
 - Residual risks:
 - External-action state:
-
-## Calibration excerpt
-
-**Good:** “`CONDITIONALLY_FEASIBLE`. Parser v4 round-tripped all required fields in the 12 supplied
-samples and safely rejected the malformed-length cases. Condition: the human accepts the documented
-loss of optional metadata. Unknown: production throughput was not tested. Receiver: human decision
-owner; no vendor purchase or production change occurred.”
-
-**Bad:** “The demo worked, so this is feasible, secure, scalable, and ready to build.”

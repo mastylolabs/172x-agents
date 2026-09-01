@@ -1,6 +1,6 @@
 # UX/UI definition of done
 
-Use this reference when approved product requirements must become implementation-ready user flows,
+Use this reference when authoritative product inputs must become implementation-ready user flows,
 interaction requirements, screen or component responsibilities, responsive behavior, content,
 states, accessibility criteria, and design-system-compatible UI guidance. It defines behavior and
 handoff readiness; it does not authorize a new brand, visual system, backend policy, or production
@@ -8,7 +8,8 @@ implementation.
 
 ## Required inputs and readiness
 
-- Identified approved specification or brief with stable requirement and criterion IDs.
+- Identified authoritative brief with stable `BR/AC` IDs or authoritative specification with stable
+  `REQ/AC` IDs, each with explicit pre-build gate state.
 - Actors, tasks, scope, non-goals, content policy, authorization outcomes, and user constraints.
 - Existing product behavior and authoritative brand or design-system material when available.
 - Supported devices, viewports, input methods, language/content, and accessibility requirements
@@ -23,10 +24,12 @@ design-system evidence supports it and it cannot change product behavior or acce
 
 ## Staged method
 
-1. **Fix authority and traceability.** Record specification version, requirement/criterion IDs,
-   current design-system sources, constraints, decisions, assumptions, and blocked items.
+1. **Fix authority and traceability.** Record the brief or specification version, applicable
+   `BR/AC` or `REQ/AC` IDs, current gate state, design-system sources, constraints, decisions,
+   assumptions, and blocked items.
 2. **Map user flows.** For each actor and goal, define entry, ordered actions and decisions,
-   navigation, exit, interruption, success, and recovery. Link every step to requirement IDs.
+   navigation, exit, interruption, success, and recovery. Link every step to the applicable source
+   IDs.
 3. **Assign screen/component responsibilities.** Define information hierarchy, controls, displayed
    data, validation ownership, component states, reuse rationale, and where a new pattern is
    genuinely required. Avoid framework prescriptions.
@@ -37,23 +40,27 @@ design-system evidence supports it and it cannot change product behavior or acce
    warnings, empty states, and dynamic announcements or identify the authoritative content owner.
    Do not use placeholder copy for a material decision.
 6. **Define responsive behavior.** Describe priority, reflow, wrapping, truncation, overflow,
-   touch/keyboard implications, content growth, and state continuity across approved conditions.
+   touch/keyboard implications, content growth, and state continuity across authoritative conditions
+   at their recorded gate state.
    Do not invent breakpoints when the design system already owns them.
 7. **Define accessibility criteria.** Specify semantic relationships, names, instructions, keyboard
    sequence, focus entry/restoration, errors, status communication, target/contrast needs when
    authoritative, motion alternatives, and non-visual equivalents for activated behavior.
 8. **Map data and contracts.** For each state, identify data fields, source and ownership needs,
    authorization result, request/response/error semantics, freshness, persistence, cancellation,
-   retry, progress, and recovery questions. Reconcile decisions with `principal-architect`.
+   retry, progress, and recovery questions. When reconciliation is actionable, send the artifact
+   immediately to `principal-architect` with the exact contract action requested and stop; do not
+   name `design-architecture-reviewer` as the current receiver until a stable reconciled artifact
+   returns.
 9. **Package and check readiness.** Complete `assets/design/ux-ui-spec-template.md`, separate
    evidence states, and verify `assets/quality/design-architecture-matrix-template.md` can trace
-   every material requirement through UX states/data needs to architecture contracts.
+   every material `BR/AC` or `REQ/AC` source through UX states/data needs to architecture contracts.
 
 ## Selection rules
 
 | Situation | Required treatment | Escalate when |
 | --- | --- | --- |
-| Existing component/pattern satisfies behavior | Reuse it and cite the authoritative source | Its states or accessibility conflict with approved requirements |
+| Existing component/pattern satisfies behavior | Reuse it and cite the authoritative source | Its states or accessibility conflict with authoritative requirements at their recorded gate state |
 | No authoritative visual or brand system exists | Provide neutral structural and behavioral guidance | A new brand, logo, typography, color, or visual language is requested |
 | Backend contract is stable | Map UI states to exact success/error/authorization behavior | UX needs a semantic or state the contract does not provide |
 | Backend contract is unresolved | Define the user need and mark contract state blocked | Product or architecture authority must choose behavior |
@@ -66,9 +73,12 @@ Visual polish without behavioral or evidentiary value is not completion.
 
 ## Normal and failure paths
 
-On the normal path, stable requirement IDs trace through every material flow, state, content rule,
-responsive condition, accessibility criterion, and data need; architecture reconciles the same
-contract; frontend receives an identified implementation-ready artifact.
+On the normal path, stable `BR/AC` or `REQ/AC` IDs trace through every material flow, state, content
+rule, responsive condition, accessibility criterion, and data need. If architecture reconciliation
+is actionable, `principal-architect` is the immediate receiver and the handoff names the exact
+requested contract action. Stop until it returns a stable reconciled artifact; only then does
+`design-architecture-reviewer` receive that identified artifact. Only after review returns READY and
+the human build gate actually passes, send the artifact to `frontend-engineer`.
 
 If product behavior conflicts, return the affected IDs to the specification owner. If an API or
 data need is unstable, preserve the user need and reconcile with architecture rather than inventing
@@ -86,6 +96,9 @@ invalidates affected traceability rows.
 - Using placeholder text where content changes consent, safety, or task success.
 - Claiming accessibility from visual appearance or a checklist without observable criteria.
 - Duplicating authorization or validation policy in the client design.
+- Naming `design-architecture-reviewer` as the current receiver while actionable architecture
+  reconciliation is still pending, instead of handing the exact contract request first to
+  `principal-architect`.
 - Leaving data fields, errors, persistence, and ownership for engineers to guess.
 
 ## Calibration
@@ -100,8 +113,9 @@ has no requirement trace, state behavior, content, data contract, evidence, or b
 
 ## Evidence expectations
 
-Trace each material design requirement to specification IDs, authoritative product/brand/design-
-system sources, or a labeled assumption. Distinguish visible mockup observations from unproven
+Trace each material design requirement to the authoritative brief's `BR/AC` IDs or authoritative
+specification's `REQ/AC` IDs, product/brand/design-system sources, or a labeled assumption.
+Distinguish visible mockup observations from unproven
 interaction, responsive, accessibility, and contract behavior. Record artifact versions, exact
 source locations, coverage limits, and unresolved evidence. Do not claim user testing, compliance,
 design approval, or architecture agreement unless it occurred.
@@ -117,6 +131,8 @@ and architecture artifacts.
 ## Related assets
 
 - `assets/design/ux-ui-spec-template.md` for the complete UX/UI artifact.
-- `assets/product/product-specification-template.md` for source requirement and criterion IDs.
+- `assets/product/build-brief-template.md` for authoritative brief `BR/AC` source IDs and gate state.
+- `assets/product/product-specification-template.md` for authoritative specification `REQ/AC` source
+  IDs and gate state.
 - `assets/platform/architecture-template.md` for reconciled data and interface contracts.
 - `assets/quality/design-architecture-matrix-template.md` for independent readiness review.

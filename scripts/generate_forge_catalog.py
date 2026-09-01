@@ -27,6 +27,7 @@ ROUTING = re.compile(
     r"\*\*Do not use this agent when:\*\*\s*(?P<do_not_use_when>.+)",
     re.DOTALL,
 )
+REVIEWED_BASIS = "editorial-canonical-contract"
 
 
 def section(body: str, heading: str) -> str:
@@ -39,11 +40,29 @@ def section(body: str, heading: str) -> str:
 
 def lines(value: str) -> list[str]:
     """Turn a Markdown section into concise display items without changing its meaning."""
-    raw_lines = [line.strip() for line in value.splitlines() if line.strip()]
-    listed = [LIST_PREFIX.sub("", line) for line in raw_lines if LIST_PREFIX.match(line)]
+    raw_lines = [line.rstrip() for line in value.splitlines()]
+    listed: list[str] = []
+    current_item: list[str] | None = None
+    for line in raw_lines:
+        if not line.strip():
+            if current_item is not None:
+                listed.append(" ".join(current_item))
+                current_item = None
+            continue
+        if LIST_PREFIX.match(line):
+            if current_item is not None:
+                listed.append(" ".join(current_item))
+            current_item = [LIST_PREFIX.sub("", line).strip()]
+        elif current_item is not None:
+            # CommonMark permits both indented and lazy paragraph continuation lines inside a list
+            # item. A blank line above closes the item so later prose is not absorbed.
+            current_item.append(line.strip())
+    if current_item is not None:
+        listed.append(" ".join(current_item))
     if listed:
         return listed
-    return [" ".join(raw_lines)] if raw_lines else []
+    plain_lines = [line.strip() for line in raw_lines if line.strip()]
+    return [" ".join(plain_lines)] if plain_lines else []
 
 
 def participant_ids(body: str) -> list[str]:
@@ -75,6 +94,7 @@ def agent_entry(agent: LibraryItem, workflows: list[LibraryItem]) -> dict[str, A
         "doNotUseWhen": do_not_use_when,
         "badges": ["172X Reviewed", "Evidence required"],
         "reviewed": True,
+        "reviewedBasis": REVIEWED_BASIS,
         "evidenceRequired": True,
         "receive": lines(section(agent.body, "Deliverables")),
         "qualityBar": lines(section(agent.body, "Quality bar")),

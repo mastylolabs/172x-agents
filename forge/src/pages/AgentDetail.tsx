@@ -58,6 +58,12 @@ export default function AgentDetail({ agent }: { agent: Agent }) {
             Codex available
           </CapabilityBadge>
         </div>
+        {agent.reviewed && agent.reviewedBasis === 'editorial-canonical-contract' && (
+          <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
+            172X Reviewed records editorial review against the canonical role contract. It does
+            not claim repeated-host behavioral validation.
+          </p>
+        )}
 
         {/* Two-column layout */}
         <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_360px]">

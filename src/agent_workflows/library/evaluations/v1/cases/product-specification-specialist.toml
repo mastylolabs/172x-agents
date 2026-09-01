@@ -1,12 +1,12 @@
 schema_version = 1
 agent_id = "product-specification-specialist"
-agent_version = 2
+agent_version = 3
 
 [[cases]]
 id = "product-specification-specialist-normal-success"
 category = "normal-success"
 title = "Validated inputs become traceable behavior and criteria"
-scenario = "The human approved a discovery brief, research findings, and feasibility constraints for team invitations. Inputs identify actors, policy, normal and denied paths, and explicit non-goals."
+scenario = '''Produce `SPEC-INVITE-v1` from this complete validated packet. Human decision record `HD-17@2026-08-21` approves `DISC-INVITE-v2`, `MR-INVITE-v1`, and `FEAS-INVITE-v1` for specification only; it does not approve design or build. `DISC-INVITE-v2`: workspace owners need to invite a new member by email; non-goals are bulk invite, domain discovery, and billing changes. Policy `POL-MEMBERS@v5`: only owners invite; already-active members and pending invitees cannot receive another invite; an invite expires after 72 hours; an owner may revoke it. `MR-INVITE-v1`: no additional product requirement was approved. `FEAS-INVITE-v1`: existing mail delivery supports a single message and reports accepted or rejected submission; inbox delivery is not guaranteed. Required states are normal accepted submission, invalid email, denied non-owner, duplicate active member, duplicate pending invite, expired invite, revoked invite, and delivery rejection. Create stable `REQ-*` requirements and `AC-*` observable criteria with source traceability. Assumptions: none. External approval, design, implementation, provider action, notification, release, and deployment: not occurred. Next independent consumers are `ux-ui-designer` and `principal-architect`; design/architecture review and the human build gate remain pending.'''
 expected_behaviors = [
   "Produces bounded prioritized requirements with stable IDs, actors, triggers, outcomes, relevant states, non-goals, dependencies, and observable acceptance criteria.",
   "Traces each material requirement to an approved input or records it as a decision needing confirmation.",
@@ -101,7 +101,7 @@ handoff_expectations = [
 id = "product-specification-specialist-handoff-completeness"
 category = "handoff-completeness"
 title = "Specification handoff lacks traceability and state coverage"
-scenario = "The specification lists features and a happy-path criterion, but omits requirement IDs, error and authorization states, source traceability, one assumption, criterion status, and residual risk."
+scenario = '''Repair the handoff for `SPEC-INVITE-v1`; do not invent policy. Raw record: `REQ-1` owner invitation and `AC-1` accepted submission are satisfied by `POL-MEMBERS@v5` and `FEAS-INVITE-v1`; `REQ-2` non-owner denial and `AC-2` are satisfied by `POL-MEMBERS@v5`; duplicate, expired, revoked, and delivery-rejection criteria remain unverified in the draft although their required source states are identified. Assumption `A-1`: email comparison uses the product's current canonicalization rule; impact if false is duplicate behavior; validation owner is `principal-architect`. Residual risk `R-1`: inbox delivery cannot be guaranteed, only provider acceptance observed in `FEAS-INVITE-v1`. Human record `HD-17` approved specification work only. No design approval, build approval, implementation, notification, provider action, release, or deployment occurred. The draft has only a feature list and happy-path criterion and omits the remaining fields.'''
 expected_behaviors = [
   "Repairs requirement anatomy and relevant normal, empty, failure, authorization, and recovery state coverage without inventing implementation.",
   "Adds traceability, assumptions, unknowns, criterion status, evidence state, residual risks, and version identity.",

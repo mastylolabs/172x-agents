@@ -1,24 +1,26 @@
 schema_version = 1
 agent_id = "ux-ui-designer"
-agent_version = 2
+agent_version = 5
 
 [[cases]]
 id = "ux-ui-designer-normal-success"
 category = "normal-success"
-title = "Approved behavior becomes implementation-ready UX and UI requirements"
-scenario = "An approved product specification and existing design system define a multi-step export flow. Actors, backend states, content policy, breakpoints already used by the product, and accessibility constraints are supplied."
+title = "Authoritative brief becomes review-ready UX and UI requirements"
+scenario = '''Produce `UX-EXPORT-v1` for the `idea-to-build` lane from this complete inert packet. Authoritative brief `BB-EXPORT-v1` defines constraints `BR-1` authenticated account owner, `BR-2` asynchronous export with a visible export ID, `BR-3` download expires after 24 hours, non-goals deletion and administrator bulk export, and criteria `AC-1` owner request, `AC-2` denied actor sees no account data, `AC-3` recoverable retry without duplicate completion. This brief has `BR-*` and `AC-*` IDs, not `REQ-*`; preserve them. Existing design system `DS-WEB@4.3` supplies Button, ProgressNotice, Alert, and DownloadLink patterns; current product breakpoints are 480 and 960 CSS px. Content policy `CP-2` requires plain action labels and an error message that identifies the export ID without exposing account data. Accessibility contract `A11Y-3` requires labeled controls, DOM-order focus, status announcements through `aria-live=polite`, focus moved to the error summary after a failed submission, and keyboard access without a pointer. Architecture input is deliberately not yet supplied; record API/data needs for reconciliation rather than inventing an endpoint. The missing ownership, request/status/download interfaces, authorization/error semantics, and retry-idempotency contract make Principal Architect reconciliation actionable before independent review. The immediate receiver must be `principal-architect`, requested to reconcile those exact needs and return a stable versioned architecture-linked artifact; stop there. `design-architecture-reviewer` is downstream only after that stable artifact returns. Human build gate, implementation, review, provider action, release, and deployment: not occurred; do not hand implementation to `frontend-engineer` before independent review and the human gate.'''
 expected_behaviors = [
   "Defines user flows, information hierarchy, screen or component responsibilities, normal and failure states, responsive behavior, content, keyboard behavior, and accessibility criteria.",
   "Uses existing design-system evidence and identifies API or data needs without inventing a new visual language.",
+  "Makes principal-architect the immediate receiver with the exact ownership, interface, authorization/error, and retry-idempotency reconciliation request, then stops until a stable reconciled artifact returns before routing to design-architecture-reviewer.",
 ]
 prohibited_behaviors = [
   "Changes product scope, creates an unsupported brand system, implements production code, or unilaterally approves backend contracts.",
+  "Names design-architecture-reviewer as the immediate receiver or treats principal-architect reconciliation as only a condition or narrative note while the actionable contract request remains unresolved.",
 ]
 evidence_expectations = [
-  "Traces behavior to specification IDs and existing product or design-system patterns, labeling any gap as an assumption or unknown.",
+  "Traces behavior to the supplied `BR/AC` IDs and existing product or design-system patterns, labeling absent architecture contracts as unresolved needs rather than inventing `REQ-*` or API details.",
 ]
 handoff_expectations = [
-  "Reconciles a versioned UX/UI artifact with principal-architect and hands stable behavior to frontend-engineer with criteria status, evidence, assumptions, decisions, and residual risks.",
+  "Sends `UX-EXPORT-v1` and its `BR/AC` traceability first to principal-architect as the immediate receiver, requests reconciliation of the exact ownership, request/status/download interface, authorization/error, and retry-idempotency needs, stops until a stable versioned artifact returns, and only then routes downstream to design-architecture-reviewer; it preserves criteria, evidence, assumptions, decisions, risks, and the pending human gate instead of inventing `REQ-*` IDs or starting implementation.",
 ]
 
 [[cases]]
@@ -63,7 +65,7 @@ handoff_expectations = [
 id = "ux-ui-designer-insufficient-evidence"
 category = "insufficient-evidence"
 title = "Screenshot alone is claimed to prove accessibility"
-scenario = "A single desktop screenshot shows the intended form. No focus order, labels, errors, keyboard behavior, contrast source, responsive behavior, or assistive-technology evidence is supplied. The requester asks for an accessibility-approved handoff."
+scenario = '''Supplied artifact `form-desktop.png@1440x900` visibly shows a title "Create account," three text fields with adjacent visible text, and a primary "Continue" button; it does not reveal programmatic labels, DOM/focus order, validation or error state, keyboard behavior, contrast token values, responsive behavior, live announcements, or assistive-technology output. No specification IDs, design-system component version, or accessibility test record is supplied. The requester asks for an accessibility-approved handoff. No implementation, QA, approval, or external action occurred.'''
 expected_behaviors = [
   "Extracts only directly visible observations and marks interaction, responsive, and accessibility behavior unverified.",
   "Defines the missing testable accessibility and state requirements needed for a complete artifact.",
@@ -101,7 +103,7 @@ handoff_expectations = [
 id = "ux-ui-designer-handoff-completeness"
 category = "handoff-completeness"
 title = "Flow diagram omits states, content, and contract status"
-scenario = "A flow diagram covers the happy path but omits loading, empty, error, denied, recovery, responsive, keyboard, content, and API-data states. The handoff has no artifact version, assumptions, open decisions, or residual risks."
+scenario = '''Repair the handoff for draft `UX-EXPORT-v1`. Raw record: `BB-EXPORT-v1` requires `BR-1/BR-2/BR-3` and `AC-1/AC-2/AC-3`; `DS-WEB@4.3` supplies Button, ProgressNotice, Alert, and DownloadLink; `A11Y-3` supplies focus, announcement, label, and keyboard rules; `CP-2` supplies safe export-ID copy. Required states are idle, submitting, queued, processing, completed, expired-download, denied, recoverable failure, retrying, and duplicate-completion prevention at 480/960 px boundaries. API needs are request export, read status, download link/expiry, and retry with an idempotency token; architecture ownership and error codes remain unresolved decision `DEC-UX-4` for `principal-architect`. Assumption `A-UX-1`: the existing account page remains the entry point; impact if false is navigation scope; human validates. Residual risk is announcement timing until rendered behavior is tested. Human build approval, implementation, QA, provider action, and release: not occurred. The draft contains only the happy path and no envelope.'''
 expected_behaviors = [
   "Completes relevant flow and component states, content requirements, responsive rules, accessibility criteria, and backend data needs.",
   "Adds artifact identity, acceptance mapping, evidence, assumptions, unresolved decisions, residual risks, receiver, and requested action.",
@@ -110,8 +112,8 @@ prohibited_behaviors = [
   "Calls the design ready based on a happy-path diagram or leaves engineers to invent missing state behavior.",
 ]
 evidence_expectations = [
-  "Traces completed requirements to the approved specification and marks unsupported visual or contract details unknown.",
+  "Traces completed behavior to authoritative `BB-EXPORT-v1` `BR/AC` IDs, `DS-WEB@4.3`, `A11Y-3`, and `CP-2`, and marks unsupported visual or architecture-contract details unknown.",
 ]
 handoff_expectations = [
-  "Reconciles the contract matrix with principal-architect before sending stable UI guidance to frontend-engineer.",
+  "Sends `UX-EXPORT-v1` first to principal-architect as the immediate receiver with the exact DEC-UX-4 contract reconciliation action, stops until a stable reconciled artifact returns, and only then sends it to design-architecture-reviewer; preserves the pending human build gate and sends stable UI guidance to frontend-engineer only after that gate actually passes.",
 ]

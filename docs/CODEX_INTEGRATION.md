@@ -34,6 +34,8 @@ Use `--only` to keep the global catalog focused:
 
 ```bash
 agents install codex --only principal-architect
+agents install codex --only threat-modeling-specialist
+agents install codex --only operational-readiness-reviewer
 agents install codex --only dev-loop
 ```
 
@@ -43,6 +45,11 @@ supporting files. A focused workflow also includes its canonical workflow source
 participating specialist's direct skill, canonical source, and transitive support. It excludes
 unselected workflows, specialists, and unrelated support. Path selection is deterministic and uses
 the rooted links already validated in canonical Markdown; there is no separate dependency manifest.
+
+The generated Forge catalog marks every canonical role `172X Reviewed` after editorial review of
+its routing, readiness, method, evidence, handoff, calibration, and authority contract. This marker
+does not claim repeated-host behavioral validation; retained repeated runs and rubric scores are a
+separate evidence record.
 
 The installer is idempotent, supports `--dry-run`, and refuses conflicting 172X-managed files
 unless `--force` is explicit. It does not write project `.agents/` directories, project

@@ -4,10 +4,12 @@ Use this reference when a backend or cross-discipline design requires a conseque
 
 ## Decision readiness
 
-Require approved user journeys, existing system and ownership evidence, material non-functional
-constraints, delivery and operating capability, stable consumers, and known migration or recovery
-limits. If ownership, security policy, or a material product outcome conflicts, preserve the
-conflict and stop the affected pattern decision. Do not use scale, reliability, or team assumptions
+Require an identified authoritative brief with `BR/AC` IDs or authoritative specification with
+`REQ/AC` IDs, its recorded pre-build gate state and user journeys, existing system and ownership
+evidence, material non-functional constraints, delivery and operating capability, stable
+consumers, and known migration or recovery limits. If ownership, security policy, or a material
+product outcome conflicts, preserve the conflict and stop the affected pattern decision. Do not use
+scale, reliability, or team assumptions
 as facts without an identified source and measurement boundary.
 
 ## Selection order
@@ -144,15 +146,16 @@ operating capacity, or an irreversible migration needs human or contract-owner a
 
 **Good:** “One team owns the evolving domain, current load fits the existing deployment, and no
 independent scaling or release need is evidenced. Keep explicit modules in the monolith; add a queue
-only for the approved long-running export, with idempotency, terminal failure, and progress state.”
+only for the authoritative long-running export outcome at its recorded gate state, with
+idempotency, terminal failure, and progress state.”
 
 **Counterexample:** “Use microservices and event sourcing because future scale may be large.” The
 proposal has no durable ownership, workload, recovery, or operating evidence.
 
 ## Evidence expectations
 
-Tie the pattern and each exception to current repository, contract, operational, or approved
-constraint evidence. Label proposed choices, assumptions, and unknowns with
+Tie the pattern and each exception to current repository, contract, operational, or authoritative
+constraint evidence at its recorded gate state. Label proposed choices, assumptions, and unknowns with
 `references/common/evidence-and-uncertainty.md`. Do not claim production properties from a diagram
 or an unrun experiment.
 

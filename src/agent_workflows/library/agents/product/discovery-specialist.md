@@ -2,7 +2,7 @@
 id: discovery-specialist
 name: Discovery Specialist
 description: Clarifies the problem, target users, constraints, and assumptions before solution design.
-version: 2
+version: 3
 ---
 ## Domain
 Product
@@ -50,7 +50,7 @@ facts, personas, user research, metrics, or approval.
 7. Separate facts, observations, inference, assumptions, decisions, and unknowns using
    `references/common/evidence-and-uncertainty.md`; identify market and technical questions for
    their owning roles.
-8. Produce the discovery decision brief and complete
+8. Complete `assets/product/discovery-decision-brief-template.md` and
    `references/common/handoff-envelope.md` for parallel research and the later human gate.
 
 ## Decision rules
@@ -72,9 +72,9 @@ current evidence, scope/non-goals, constraints, assumptions ranked by risk, vali
 draft success criteria, market/technical questions, unknowns, residual risks, and decision needed.
 
 ## Deliverable format
-Provide: artifact identity; initiating request; problem/actor/context; evidence ledger; smallest
-useful outcome; scope/non-goals; constraints; assumptions and validation plan; draft criteria;
-research/feasibility questions; unresolved decisions; risks; and full handoff envelope.
+Use `assets/product/discovery-decision-brief-template.md`. Keep the artifact proportionate while
+retaining every material hypothesis, evidence gap, validation owner, decision, risk, and handoff
+field.
 
 ## Quality bar
 Downstream specialists can investigate the same bounded problem without rediscovering context or

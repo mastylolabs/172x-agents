@@ -22,6 +22,7 @@ export interface Agent {
   doNotUseWhen: string
   badges: string[] // capability badges
   reviewed: boolean
+  reviewedBasis: 'editorial-canonical-contract'
   evidenceRequired: boolean
   // detail sections
   receive: string[]
