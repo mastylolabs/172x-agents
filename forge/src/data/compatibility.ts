@@ -13,9 +13,9 @@ export const compatibility: SupportGroup[] = [
   {
     category: 'Hosts',
     items: [
-      { name: 'Codex', status: 'supported', note: 'Fully supported host' },
-      { name: 'Claude', status: 'planned' },
-      { name: 'Gemini', status: 'planned' },
+      { name: 'Codex', status: 'supported', note: 'Native skills and CLI launch' },
+      { name: 'Claude Code', status: 'supported', note: 'Native skills and CLI launch' },
+      { name: 'Gemini CLI', status: 'supported', note: 'Native skills and CLI launch' },
     ],
   },
   {

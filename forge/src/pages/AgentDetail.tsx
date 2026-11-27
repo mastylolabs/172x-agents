@@ -55,7 +55,7 @@ export default function AgentDetail({ agent }: { agent: Agent }) {
             </CapabilityBadge>
           )}
           <CapabilityBadge tone="default" icon={<CheckIcon width={12} height={12} />}>
-            Codex available
+            Codex · Claude Code · Gemini CLI
           </CapabilityBadge>
         </div>
         {agent.reviewed && agent.reviewedBasis === 'editorial-canonical-contract' && (

@@ -31,6 +31,35 @@ def test_activation_round_trips_as_ignored_local_context(tmp_path: Path) -> None
     assert 'gates = ["ruff", "pytest"]' in contents
 
 
+def test_legacy_context_without_host_defaults_to_codex(tmp_path: Path) -> None:
+    path = tmp_path / CONTEXT_PATH
+    path.parent.mkdir()
+    path.write_text(
+        'version = 1\n[[contexts]]\npath = "."\nlanguage = "python"\ngates = ["pytest"]\n'
+    )
+    original = path.read_bytes()
+
+    profile = load_profile(tmp_path)
+
+    assert profile.host == "codex"
+    assert profile.gate_tools == ("pytest",)
+    assert write_activation(tmp_path, Path("."), profile) == ("UNCHANGED", CONTEXT_PATH)
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("value", ('"unknown"', "42", "[]"))
+def test_context_rejects_invalid_host(tmp_path: Path, value: str) -> None:
+    path = tmp_path / CONTEXT_PATH
+    path.parent.mkdir()
+    path.write_text(
+        'version = 1\n[[contexts]]\npath = "."\nlanguage = "python"\ngates = ["pytest"]\n'
+        f"host = {value}\n"
+    )
+
+    with pytest.raises(LibraryError, match="host"):
+        load_profile(tmp_path)
+
+
 def test_activation_supports_explicit_monorepo_project_paths(tmp_path: Path) -> None:
     package = tmp_path / "services" / "api"
     package.mkdir(parents=True)

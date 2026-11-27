@@ -11,6 +11,8 @@ coverage.xml
 htmlcov/
 .tox/
 .nox/
+.hypothesis/
+.pyre/
 
 # Virtual environments
 .venv/
@@ -52,6 +54,10 @@ Thumbs.db
 *.cer
 *.token
 *.tokens
+*.keystore
+*.jks
+*.secret
+secrets.toml
 credentials.json
 secrets.json
 
@@ -67,4 +73,7 @@ forge/src/data/catalog.generated.json
 tmp/
 temp/
 .tmp/
+.cache/
+*.bak
+*.orig
 scratch/

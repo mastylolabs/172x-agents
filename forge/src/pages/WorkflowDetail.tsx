@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams, Link } from 'react-router'
 import { Container } from '../components/Container'
 import Breadcrumb from '../components/Breadcrumb'
@@ -9,11 +10,12 @@ import { catalogRevision } from '../data/catalog'
 import NotFound from './NotFound'
 
 export default function WorkflowDetail() {
+  const [host, setHost] = useState('codex')
   const { slug = '' } = useParams()
   const workflow = workflowBySlug[slug]
   if (!workflow) return <NotFound />
 
-  const command = `agents install codex --only ${workflow.slug}`
+  const command = `agents install ${host} --only ${workflow.slug}`
   const participants = workflow.agents
     .map((s) => agentBySlug[s])
     .filter(Boolean)
@@ -155,8 +157,16 @@ export default function WorkflowDetail() {
               Install {workflow.name}
             </h3>
             <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              Adds this workflow and its specialists to your project.
+              Adds this workflow and its specialists to your global host skills.
             </p>
+            <label className="mt-4 block text-[13px] text-muted-foreground">
+              Host
+              <select value={host} onChange={(event) => setHost(event.target.value)} className="ml-2 rounded border border-border bg-card p-2 text-foreground">
+                <option value="codex">Codex</option>
+                <option value="claude">Claude Code</option>
+                <option value="gemini">Gemini CLI</option>
+              </select>
+            </label>
             <div className="mt-4">
               <CommandBlock command={command} compact />
             </div>

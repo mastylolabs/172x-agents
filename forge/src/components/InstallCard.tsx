@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import type { Agent } from '../data/types'
 import { catalogRevision } from '../data/catalog'
 import CommandBlock from './CommandBlock'
 import { CheckIcon } from './Icons'
 
 export default function InstallCard({ agent }: { agent: Agent }) {
-  const command = `agents install codex --only ${agent.slug}`
+  const [host, setHost] = useState('codex')
+  const command = `agents install ${host} --only ${agent.slug}`
 
   return (
     <div className="rounded-[16px] border border-border bg-card p-5 shadow-[0_4px_20px_rgba(27,35,32,0.05)]">
@@ -12,9 +14,17 @@ export default function InstallCard({ agent }: { agent: Agent }) {
         Install {agent.name}
       </h3>
       <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-        Adds this specialist to your global Codex Forge catalog.
+        Adds this specialist to your global Forge catalog for the selected host.
       </p>
 
+      <label className="mt-4 block text-[13px] text-muted-foreground">
+        Host
+        <select value={host} onChange={(event) => setHost(event.target.value)} className="ml-2 rounded border border-border bg-card p-2 text-foreground">
+          <option value="codex">Codex</option>
+          <option value="claude">Claude Code</option>
+          <option value="gemini">Gemini CLI</option>
+        </select>
+      </label>
       <div className="mt-4">
         <CommandBlock command={command} compact />
       </div>
@@ -25,7 +35,8 @@ export default function InstallCard({ agent }: { agent: Agent }) {
         </div>
         <ul className="mt-2 space-y-1.5">
           <AvailabilityRow name="Codex" status="Available now" available />
-          <AvailabilityRow name="Claude" status="Planned" />
+          <AvailabilityRow name="Claude Code" status="Available now" available />
+          <AvailabilityRow name="Gemini CLI" status="Available now" available />
         </ul>
       </div>
 

@@ -9,11 +9,12 @@ type Scope = 'entire' | 'selected'
 
 const hosts = [
   { id: 'codex', name: 'Codex', enabled: true },
-  { id: 'claude', name: 'Claude', enabled: false },
+  { id: 'claude', name: 'Claude Code', enabled: true },
+  { id: 'gemini', name: 'Gemini CLI', enabled: true },
 ]
 
 export default function Install() {
-  const [host] = useState('codex')
+  const [host, setHost] = useState('codex')
   const [scope, setScope] = useState<Scope>('entire')
   const [selected, setSelected] = useState<string[]>([
     'principal-architect',
@@ -38,7 +39,7 @@ export default function Install() {
         <PageHeading
           eyebrow="Guided setup"
           title="Install 172X"
-          description="Install the latest stable standalone CLI, then add selected Forge capabilities to Codex globally. Python is not required."
+          description="Install the latest stable standalone CLI, then add selected Forge capabilities to your coding host globally. Python is not required."
         />
       </div>
 
@@ -52,6 +53,7 @@ export default function Install() {
                   key={h.id}
                   label={h.name}
                   selected={host === h.id && h.enabled}
+                  onClick={() => setHost(h.id)}
                   disabled={!h.enabled}
                   badge={h.enabled ? undefined : 'Planned'}
                 />
@@ -132,7 +134,7 @@ export default function Install() {
               Forge installation is language-neutral. In a project, record expected gates without
               installing or modifying tools:
               <div className="mt-3">
-                <CommandBlock command="agents activate python" compact />
+                <CommandBlock command={`agents activate python --host ${host}`} compact />
               </div>
               <p className="mt-3">
                 For a monorepo package, use{' '}
@@ -165,7 +167,7 @@ export default function Install() {
               <span className="font-mono text-foreground">--version</span> to pin a release. Python
               is not required.{' '}
               <span className="font-mono text-foreground">agents install</span>{' '}
-              adds selected Forge capabilities to Codex globally. Project activation is optional,
+              adds selected Forge capabilities to your coding host globally. Project activation is optional,
               local, and never installs external tools.
             </div>
           </div>
@@ -204,15 +206,20 @@ function OptionCard({
   selected,
   disabled,
   badge,
+  onClick,
 }: {
   label: string
   selected: boolean
   disabled?: boolean
   badge?: string
+  onClick: () => void
 }) {
   return (
-    <div
-      aria-disabled={disabled}
+    <button
+      type="button"
+      disabled={disabled}
+      aria-pressed={selected}
+      onClick={onClick}
       className={`flex items-center justify-between rounded-xl border p-4 ${
         disabled
           ? 'cursor-not-allowed border-border bg-muted/40 opacity-70'
@@ -237,6 +244,6 @@ function OptionCard({
           <CheckIcon width={13} height={13} />
         </span>
       ) : null}
-    </div>
+    </button>
   )
 }

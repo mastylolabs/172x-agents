@@ -1,7 +1,7 @@
 # Architecture
 
 172X Agents is a Markdown-first library with a typed provider capability layer, not an agent
-runtime. Codex is the coordinator and executor; the Python package installs global canonical
+runtime. The selected host (Codex, Claude Code, or Gemini CLI) is the coordinator and executor; the Python package installs global canonical
 skills, records an optional local quality contract, selects a workflow, performs diagnostics, and
 provides narrow guarded provider operations for `dev-loop`.
 
@@ -15,13 +15,14 @@ src/agent_workflows/library/
 ├── assets/{product,design,platform,quality,security,workflows}/*.{md,mmd}
 ├── evaluations/v1/{README.md,rubric.md,cases/*.toml}
 ├── codex/SKILL.md
+├── hosts/requirements.md
 └── profiles/languages/{python,rust}.toml
 ```
 
 Bundled agent and workflow Markdown is authoritative. Forge installs the bundled coordinator and
-direct skills once under the user's Codex home, namespaced as `172x-*`. Python validates the small
+direct skills once under the selected host's user home, namespaced as `172x-*`. Python validates the small
 canonical contract, but does not parse arbitrary workflow graphs or execute steps. The global
-installer does not write a guessed global custom-agent TOML location; Codex support for that exact
+installer does not write custom subagent registrations or a guessed Codex custom-agent TOML location; Codex support for that exact
 projection must be verified before it is added.
 
 The direct skill catalog uses only domains with shipped roles: Product, Design, Platform, Quality,
@@ -57,6 +58,26 @@ after stable architecture when infrastructure selection is material. Operational
 Reviewer participates after same-artifact QA and specialist review when deployment, migration,
 recovery, observability, capacity, quota, dependency, or support concerns are material. These are
 prompt contracts and handoffs, not an interpreted optional graph.
+
+## Native host projections
+
+`host_skills.py` contains direct functions for the three concrete hosts, without a host runtime or
+adapter hierarchy. `codex.py` preserves the original import API. Installation, conflict preflight,
+focused dependency closure, stale-file cleanup, and removal share the same implementation.
+Canonical sources and support bytes are identical across hosts; only skill wrappers, catalog
+invocation instructions, and native path expressions vary. Codex alone receives `agents/openai.yaml`.
+The non-Codex coordinator embeds the bundled `hosts/requirements.md` guidance.
+
+Claude Code uses `~/.claude/skills/172x-*` (`CLAUDE_CONFIG_DIR` overrides `.claude`); Gemini CLI
+uses `~/.gemini/skills/172x-*` (`GEMINI_CLI_HOME` overrides the parent of `.gemini`). No host settings,
+credentials, or project instruction files are written. Workflow selection checks every selected
+skill and dependency before writing local state. Launch invokes `codex` or `claude` with a positional
+initial prompt, or `gemini --prompt-interactive` with an activation request.
+
+Native skills do not register custom subagent types. The selected host must provide independent
+native delegation for workflows; an unavailable capability blocks coordination instead of silently
+substituting self-review. Sequential independent delegation is acceptable when parallel execution
+is unavailable. Installation and launch verification do not certify model behavior.
 
 ## Provider capability layer
 
@@ -130,21 +151,21 @@ runtime. Editorial review and behavioral validation remain separate evidence sta
 
 `agents refresh` is the local development synchronization path. It accepts only a checkout whose
 `pyproject.toml` project name is `172x-agents`, refreshes the user-level editable CLI through the
-existing `uv` executable, and then force-refreshes the managed Codex skills. It does not mutate the
+existing `uv` executable, and then force-refreshes the selected host's managed skills (`--host`, default `codex`). It does not mutate the
 checkout, project dependencies, external development tools, or credentials.
 
 `.172x/contexts.toml` is ignored local activation state shared by doctor, gates, and `dev-loop`:
 
 ```text
-repository-relative path → language → expected gate IDs
+repository-relative path → host → language → expected gate IDs
 ```
 
 Activating the selected language also initializes `.git/172x/config.toml` with prompted provider,
 merge, and reviewer defaults. Both locations are local to the checkout and do not appear in `git
 status`.
 
-The activatable languages are Python and Rust. Other hosts, languages, concrete providers, Linux, and
-Windows are listed as **planned** by `agents capabilities`; the loader rejects them rather than
+The supported hosts are Codex, Claude Code, and Gemini CLI. The activatable languages are Python
+and Rust. Other languages, concrete providers, Linux, and Windows are listed as **planned** by `agents capabilities`; the loader rejects them rather than
 creating empty adapters or pretending an integration works.
 
 Gates are selected tool IDs from the language profile. Each maps to a safe argument-list command.
@@ -183,9 +204,9 @@ The provider-specific reviewer list remains the source of truth for independent 
 configured reviewer must approve the exact head using the token named by its `token_env` variable.
 A repository with no reported provider checks is valid; its configured local engineering gate
 remains the workflow evidence. 172X never creates, changes, weakens, or bypasses provider branch
-rules. Codex never approves its own work.
+rules. An implementation agent never approves its own work.
 
-There is no hidden run database. Safe recovery comes from visible artifacts: the branch, change request, brief, gate output, and review comments. A new Codex session inspects those artifacts and resumes only from verified state.
+There is no hidden run database. Safe recovery comes from visible artifacts: the branch, change request, brief, gate output, and review comments. A new host session inspects those artifacts and resumes only from verified state.
 
 The current prompt-only coordinator does not yet guarantee exactly-once delegation or reliable
 bounded completion. Its dispatch and retry rules are fail-closed guidance, not deterministic

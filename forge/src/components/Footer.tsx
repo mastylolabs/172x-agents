@@ -53,7 +53,7 @@ export default function Footer() {
             </a>
           </p>
           <p className="font-mono text-[12px]">
-            Supported now: Codex · Python · Git · GitHub · macOS
+            Supported now: Codex · Claude Code · Gemini CLI · Python · Git · GitHub · macOS
           </p>
         </div>
       </div>

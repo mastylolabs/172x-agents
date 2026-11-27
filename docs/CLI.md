@@ -3,7 +3,7 @@
 `agents` and `172x-agents` expose the same small command group. The optional, separately
 installed root CLI may load it as `172x agents`.
 
-The CLI installs and diagnoses integrations; Codex coordinates workflow steps. It does not run an
+The CLI installs and diagnoses integrations; the selected coding host coordinates workflow steps. It does not run an
 agent runtime, call model APIs, manage credentials, or provision external development tools. The
 explicit `agents refresh` command may update the isolated user-level 172X CLI tool from a validated
 local checkout.
@@ -11,12 +11,12 @@ local checkout.
 ## Install Forge once
 
 ```text
-agents install codex [--only CAPABILITY_ID]... [--dry-run] [--force]
+agents install <codex|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
 ```
 
 This is a personal, global installation. It writes only Forge-managed skills beneath the current
-Codex home (normally `~/.codex/skills/172x-*`). It does not select a language, prompt for gates,
-write project files, edit `.codex/config.toml`, install Codex, or authenticate Codex.
+selected host home (`~/.codex`, `~/.claude`, or `~/.gemini`, under `skills/172x-*`). It does not select a language, prompt for gates,
+write project files, edit host settings, install a host, or authenticate a host.
 
 Use repeatable `--only` values for a focused installation:
 
@@ -35,19 +35,21 @@ conflicting 172X-managed global skill files. Changing selections removes stale c
 still match bundled bytes, preserves unknown files, and treats a modified stale file as a conflict
 unless `--force` explicitly authorizes removal.
 
-Global installation ships Codex skills. It does not write a guessed global custom-agent TOML
+Global installation ships native skills for the selected host. Claude Code and Gemini CLI receive
+`SKILL.md` wrappers without Codex picker metadata. See [host integrations](HOST_INTEGRATIONS.md)
+for environment overrides, discovery, and delegation requirements. It does not write a guessed global custom-agent TOML
 location; support for that Codex projection must be verified before it is implemented.
 
 ## Refresh a local development checkout
 
 ```text
-agents refresh [--source PATH] [--dry-run]
+agents refresh [--host codex|claude|gemini] [--source PATH] [--dry-run]
 ```
 
 Run this from a local `172x-agents` checkout after changing its source. The command validates the
 checkout, refreshes the user-level editable CLI with `uv tool install --editable ... --force`, and
-then uses that exact newly installed executable in a fresh process to refresh all managed Codex
-skills under `$CODEX_HOME/skills/172x-*`. `--source` can identify a checkout when the current
+then uses that exact newly installed executable in a fresh process to refresh all managed host
+skills in the selected host home (default: Codex). `--source` can identify a checkout when the current
 directory is elsewhere; `--dry-run` performs no writes. It never changes the project tree,
 dependencies, external development tools, or credentials. If the installed CLI predates `refresh`,
 bootstrap it once from the checkout with `uv tool install --editable . --force`.
@@ -55,11 +57,11 @@ bootstrap it once from the checkout with `uv tool install --editable . --force`.
 ## Uninstall Forge
 
 ```text
-agents uninstall codex [--only CAPABILITY_ID]... [--dry-run] [--force]
+agents uninstall <codex|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
 ```
 
-This removes only exact Forge-managed global skill directories beneath the current Codex home. It
-never removes project files, `.172x/` state, external tools, or unrelated Codex skills. Omit
+This removes only exact Forge-managed global skill directories beneath the selected host home. It
+never removes project files, `.172x/` state, external tools, or unrelated host skills. Omit
 `--only` to remove the complete Forge installation; use it to remove one direct capability:
 
 ```bash
@@ -74,10 +76,10 @@ confirms that removing that exact namespaced directory is intended.
 ## Activate a local quality contract
 
 ```text
-agents activate [python|rust] [--path RELATIVE_PATH] [--gate TOOL]... [--dry-run] [--force]
+agents activate [python|rust] [--host codex|claude|gemini] [--path RELATIVE_PATH] [--gate TOOL]... [--dry-run] [--force]
 ```
 
-Activation records the developer's expected language and gate IDs in ignored local state:
+Activation records the developer's selected host (default: Codex), expected language, and gate IDs in ignored local state:
 
 ```text
 .172x/contexts.toml
@@ -101,23 +103,26 @@ rather than appearing to work. Rust defaults to `fmt`, `clippy`, and `test`, eac
 ## Diagnostics
 
 ```text
-agents doctor [--target PATH]
+agents doctor [--host codex|claude|gemini] [--target PATH]
 ```
 
-`doctor` is read-only. It validates the bundled library, global Forge skills, Codex availability,
+`doctor` is read-only. It validates the bundled library, the selected host's global Forge skills and executable availability,
 local activation, selected gate availability, and relevant Git/provider prerequisites. It reports
-missing gates with evidence and guidance; it does not install anything.
+missing gates with evidence and guidance; it does not install anything. The host defaults to the
+local activation host, or Codex when activation is absent. `--host` overrides this diagnostic
+selection without changing activation. An active workflow with missing or outdated dependencies
+fails diagnostics even when other installed specialists are current.
 
 ## Library and workflows
 
 ```text
-agents list
+agents list [--host codex|claude|gemini]
 agents domains
 agents capabilities
 agents providers
 agents workflows [--target PATH]
 agents show WORKFLOW_ID [--target PATH]
-agents --workflow WORKFLOW_ID [--target PATH] [--no-launch]
+agents [--host codex|claude|gemini] --workflow WORKFLOW_ID [--target PATH] [--no-launch]
 ```
 
 `list` reports whether globally installed specialist skills are current. `domains`, `workflows`,
@@ -131,20 +136,27 @@ project-owned workflow. The CLI does not interpret optional graphs or execute ro
 
 Selecting a bundled workflow validates its global Forge skill, writes ignored
 `.172x/active-workflow`, adds `.172x/` to local Git exclude when available, and optionally launches
-the local `codex` executable. Project-owned workflows are authoring, listing, and inspection
+the selected local `codex`, `claude`, or `gemini` executable. Codex is the default. Project-owned workflows are authoring, listing, and inspection
 material only in v0.1; `--workflow`, `$172x run`, and `$172x use` do not select or run them. The CLI
-never installs or authenticates Codex.
+never installs or authenticates hosts.
 
-### Codex CLI options
+### Host CLI options
 
-When launching a workflow, unknown root options are forwarded unchanged to the local Codex
+When launching a workflow, unknown root options are forwarded unchanged to the selected local host
 executable before the 172X workflow prompt:
 
 ```bash
 agents --model gpt-5.4 --ask-for-approval never --workflow dev-loop
 ```
 
-Use only options supported by your installed `codex --help`.
+```bash
+agents --host claude --model sonnet --workflow dev
+agents --host gemini --workflow dev
+```
+
+Use only options supported by the selected installed host. Gemini launch adds
+`--prompt-interactive` to preserve interactive human gates. 172X does not add permission bypass,
+headless, or automatic approval flags. Explicit user-supplied options remain the host's contract.
 
 ## GitHub change-request guard
 

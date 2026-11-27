@@ -10,6 +10,7 @@ Before implementation, read these files in order:
 2. `docs/ARCHITECTURE.md`
 3. `docs/CLI.md`
 4. `docs/CODEX_INTEGRATION.md`
+5. `docs/HOST_INTEGRATIONS.md`
 
 If documents disagree, use the narrowest v0.1 interpretation and report the conflict before expanding scope.
 
@@ -21,9 +22,9 @@ capability-based provider integration layer. It has:
 - a small independently installable CLI whose implementation is Python source but whose end-user
   release is a standalone platform executable;
 - an optional product command group for the separate public `172x` CLI;
-- global Codex skill installation and optional ignored local activation contexts;
+- global Codex, Claude Code, and Gemini CLI skill installation and optional ignored local activation contexts;
 - a repository-scoped Codex workflow skill;
-- native Codex skills for direct workflow and specialist selection;
+- native host skills for direct workflow and specialist selection;
 - a provider registry with source-control capability contracts and a guarded GitHub adapter;
 - four bundled workflows: `dev`, `dev-loop`, `idea-to-product`, and `idea-to-build`.
 
@@ -205,11 +206,11 @@ Allowed responsibilities:
 
 - load and validate the bundled flat frontmatter;
 - list and show agents and workflows;
-- install global Codex skills and references;
-- refresh the user-level editable 172X Agents CLI and global Codex skills from a validated local checkout;
+- install global native host skills and references;
+- refresh the user-level editable 172X Agents CLI and selected host's global skills from a validated local checkout;
 - record one supported local activation context, initialize local Git provider configuration, and diagnose its expected gates;
 - select an active workflow in `.172x/active-workflow`;
-- optionally launch the local `codex` executable with an initial skill prompt;
+- optionally launch the selected local `codex`, `claude`, or `gemini` executable with an initial skill prompt;
 - resolve registered providers and their typed capabilities;
 - make narrowly configured source-control branch/change-request, review-thread, approval, and
   protected merge actions through an implemented provider adapter;
@@ -237,10 +238,12 @@ The installer writes only documented managed paths:
 
 - `$CODEX_HOME/skills/172x-agents/**`
 - `$CODEX_HOME/skills/172x-*/**`
+- `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/172x-*/**`
+- `${GEMINI_CLI_HOME:-~}/.gemini/skills/172x-*/**`
 - `.172x/contexts.toml`
 - `.172x/active-workflow` when a workflow is selected
 
-Full Codex installation includes canonical agent and workflow sources plus all bundled references
+Full native host installation includes canonical agent and workflow sources plus all bundled references
 and assets. A focused agent installation includes only that direct skill, its canonical source, and
 the transitive closure of explicit `references/` and `assets/` links. A focused workflow also
 includes its canonical workflow source, participating specialist skills and sources, and their
@@ -249,7 +252,7 @@ framework for this closure.
 
 It must:
 
-- install Forge capabilities once into the current user's Codex home;
+- install Forge capabilities once into the current user's selected host home;
 - activate an explicit repository-relative local project path;
 - support `--dry-run`;
 - be idempotent;
@@ -257,8 +260,8 @@ It must:
 - create parent directories safely;
 - refuse conflicting managed files unless `--force` is explicit;
 - never write credentials;
-- never install or authenticate Codex;
-- never edit `.codex/config.toml`;
+- never install or authenticate a host;
+- never edit `.codex/config.toml`, Claude settings, Gemini settings, or project host instructions;
 - never install, upgrade, remove, or select external development tools or package managers;
 - when activating inside a Git repository, use only `.git/info/exclude` to keep `.172x/` local;
   never edit a committed `.gitignore`.
@@ -296,12 +299,14 @@ Test behavior at the smallest useful boundary:
 - full installation includes all canonical workflow sources and support;
 - focused installation contains only selected capabilities and transitive rooted-path support;
 - every installed explicit reference/asset path remains closed;
-- unrelated Codex-home and project files survive installation;
+- unrelated host-home and project files survive installation;
 - conflicts fail safely and `--force` affects only managed paths;
 - activation writes only ignored local state and never changes dependencies or package-manager files;
-- active workflow selection validates the ID;
-- Codex launch is tested with a mocked subprocess;
-- missing Codex produces a helpful message;
+- active workflow selection validates the ID and all selected host dependencies;
+- activation host round-trips; legacy contexts without host default to Codex;
+- Claude and Gemini wrappers contain no Codex paths or picker metadata;
+- each native host launch is tested with a mocked subprocess;
+- a missing host executable produces a helpful message;
 - the standalone `agents` and `172x-agents` commands share one application;
 - the Agents application mounts beneath a synthetic `172x agents` root;
 - workflow completion, CLI help, and completion generation work;

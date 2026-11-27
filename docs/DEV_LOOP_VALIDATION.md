@@ -1,6 +1,8 @@
 # Experimental status: `dev-loop`
 
-`dev-loop` is experimental. It is a Codex-coordinated Markdown workflow, not a deterministic workflow engine.
+`dev-loop` is experimental on Codex, Claude Code, and Gemini CLI. It is a host-coordinated Markdown
+workflow, not a deterministic workflow engine. The historical observation below was a Codex run;
+adding native skill projections for other hosts is not evidence that coordination is reliable.
 
 ## Observed limitation — 2026-08-12
 

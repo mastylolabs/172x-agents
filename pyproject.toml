@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "172x-agents"
 version = "0.1.1"
-description = "Markdown-first composable agent workflows for Codex."
+description = "Markdown-first composable agent workflows for Codex, Claude Code, and Gemini CLI."
 authors = [{ name = "Mastylo Labs LLC", email = "zbigniew@mastylolabs.com" }]
 license = "MIT"
 readme = "README.md"

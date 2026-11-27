@@ -16,11 +16,12 @@ from .library import LibraryError
 
 CONTEXT_PATH = Path(".172x/contexts.toml")
 SUPPORTED_HOST = "codex"
+SUPPORTED_HOSTS = ("codex", "claude", "gemini")
 SUPPORTED_LANGUAGE = "python"
 SUPPORTED_LANGUAGES = ("python", "rust")
 SUPPORTED_SCM = "git"
 SUPPORTED_PROVIDER = "github"
-PLANNED_HOSTS = ("claude", "gemini")
+PLANNED_HOSTS: tuple[str, ...] = ()
 PLANNED_LANGUAGES = ("c++", "java", "c#", "typescript")
 PLANNED_PROVIDERS = ("gitlab", "bitbucket")
 
@@ -138,7 +139,7 @@ def capability_message(kind: str, value: str) -> str:
     }.get(kind, ())
     if value in planned:
         supported = {
-            "host": SUPPORTED_HOST,
+            "host": ", ".join(SUPPORTED_HOSTS),
             "language": ", ".join(SUPPORTED_LANGUAGES),
             "provider": SUPPORTED_PROVIDER,
         }
@@ -148,7 +149,7 @@ def capability_message(kind: str, value: str) -> str:
 
 def validate_profile(profile: ProjectProfile) -> None:
     """Reject unsupported activation choices and arbitrary gate commands."""
-    if profile.host != SUPPORTED_HOST:
+    if profile.host not in SUPPORTED_HOSTS:
         raise LibraryError(capability_message("host", profile.host))
     if profile.language not in SUPPORTED_LANGUAGES:
         raise LibraryError(capability_message("language", profile.language))
@@ -222,6 +223,7 @@ def contexts_toml(contexts: tuple[ActivationContext, ...]) -> bytes:
             (
                 "\n[[contexts]]\n",
                 f"path = {_toml_string(_context_path_value(context.path))}\n",
+                f"host = {_toml_string(context.profile.host)}\n",
                 f"language = {_toml_string(context.profile.language)}\n",
                 f"gates = [{tools}]\n",
             )
@@ -246,9 +248,15 @@ def _parse_contexts(path: Path) -> tuple[ActivationContext, ...]:
     contexts: list[ActivationContext] = []
     seen: set[Path] = set()
     for entry in entries:
-        if not isinstance(entry, dict) or set(entry) != {"path", "language", "gates"}:
-            raise LibraryError("each 172X context must contain only path, language, and gates")
+        if not isinstance(entry, dict) or set(entry) not in (
+            {"path", "language", "gates"},
+            {"path", "host", "language", "gates"},
+        ):
+            raise LibraryError(
+                "each 172X context must contain path, language, and gates, with optional host"
+            )
         raw_path = entry.get("path")
+        host = entry.get("host", SUPPORTED_HOST)
         language = entry.get("language")
         gates = entry.get("gates")
         if not isinstance(raw_path, str) or not raw_path:
@@ -262,12 +270,13 @@ def _parse_contexts(path: Path) -> tuple[ActivationContext, ...]:
         if relative in seen:
             raise LibraryError(f"duplicate 172X activation context path: {relative}")
         if (
-            not isinstance(language, str)
+            not isinstance(host, str)
+            or not isinstance(language, str)
             or not isinstance(gates, list)
             or not all(isinstance(gate, str) for gate in gates)
         ):
-            raise LibraryError("172X context language and gates are invalid")
-        profile = default_profile(language=language, gate_tools=tuple(gates))
+            raise LibraryError("172X context host, language, and gates are invalid")
+        profile = default_profile(host=host, language=language, gate_tools=tuple(gates))
         contexts.append(ActivationContext(path=relative, profile=profile))
         seen.add(relative)
     return tuple(contexts)
@@ -469,7 +478,7 @@ def prerequisites_ok(rows: tuple[tuple[str, bool, str], ...]) -> bool:
 def capability_rows() -> tuple[tuple[str, str, str], ...]:
     """List real and planned extension points without treating planned as installable."""
     return (
-        ("host", "codex", "supported"),
+        *(("host", value, "supported") for value in SUPPORTED_HOSTS),
         *(("host", value, "planned") for value in PLANNED_HOSTS),
         *(("language", value, "supported") for value in SUPPORTED_LANGUAGES),
         *(("language", value, "planned") for value in PLANNED_LANGUAGES),

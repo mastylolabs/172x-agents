@@ -39,10 +39,13 @@ installed CLI does not yet know `refresh`, run `uv tool install --editable . --f
 
 ## Install Forge
 
-Install Forge once for your Codex user profile:
+Install Forge once for your host user profile:
 
 ```bash
 agents install codex
+# Or:
+agents install claude
+agents install gemini
 ```
 
 To install a focused capability:
@@ -51,7 +54,7 @@ To install a focused capability:
 agents install codex --only principal-architect
 ```
 
-The installer writes only global, namespaced Codex skills. It does not select a language, prompt
+The installer writes only global, namespaced skills for the selected host. It does not select a language, prompt
 for gates, write project files, install tools, modify dependencies, or choose a package manager.
 For a preview that writes nothing, add `--dry-run`.
 
@@ -71,7 +74,7 @@ them. In a monorepo, select the package path explicitly:
 agents activate python --path services/api
 ```
 
-Python and Rust are activatable today. Claude, Gemini, other languages, Linux, and Windows are
+Python and Rust are activatable today. Other languages, Linux, and Windows activation profiles are
 planned; use `agents capabilities` to see the current boundary. Rust uses `cargo fmt`,
 `cargo clippy`, and `cargo test` as its default gates.
 
@@ -177,3 +180,15 @@ agents show <workflow-id> --target .
 
 Project-owned workflows are authoring, listing, and inspection material in v0.1. They do not gain a
 global picker entry and cannot be selected with `agents --workflow` or run with `$172x run`.
+
+## Claude Code and Gemini CLI sessions
+
+```bash
+agents --host claude --workflow dev
+agents --host gemini --workflow dev
+```
+
+Use `/172x-dev` or `/172x-principal-architect` in Claude Code. Ask Gemini CLI to activate
+`172x-dev` or `172x-principal-architect`; `/skills list` shows discovery. Workflows require native
+independent delegation and stop if it is unavailable. Direct specialists can be used separately.
+See [host integrations](HOST_INTEGRATIONS.md) for paths, overrides, and verification limits.

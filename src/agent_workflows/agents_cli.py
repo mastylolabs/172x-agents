@@ -8,20 +8,23 @@ import shutil
 import subprocess
 import sys
 import tomllib
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, cast
 
 import typer
 
-from .codex import (
+from .codex import launch_codex
+from .host_skills import (
     active_workflow,
-    default_codex_home,
-    install_codex,
+    default_host_home,
+    host_name,
+    install_host,
     installed_capability_ids,
-    launch_codex,
-    managed_files,
+    launch_host,
     select_workflow,
-    uninstall_codex,
+    uninstall_host,
+    workflow_integration_current,
 )
 from .library import (
     LibraryError,
@@ -33,6 +36,7 @@ from .library import (
     validate_library,
 )
 from .profiles import (
+    SUPPORTED_HOSTS,
     ProjectProfile,
     capability_rows,
     default_profile,
@@ -61,8 +65,20 @@ from .providers.config import (
 )
 
 
-class CodexOptionGroup(typer.core.TyperGroup):
-    """Keep unknown root options for Codex while preserving normal subcommands."""
+def host_completions(incomplete: str) -> list[str]:
+    return [host for host in SUPPORTED_HOSTS if host.startswith(incomplete)]
+
+
+def _workflow_hint(host: str, workflow_id: str, name: str) -> str:
+    if host == "codex":
+        return f"In Codex, select 172X · {name.removesuffix(' Workflow')} from /skills."
+    if host == "claude":
+        return f"In Claude Code, invoke /172x-{workflow_id}."
+    return f"In Gemini CLI, ask to activate the 172x-{workflow_id} skill."
+
+
+class HostOptionGroup(typer.core.TyperGroup):
+    """Keep unknown root options for the selected host while preserving normal subcommands."""
 
     def parse_args(self, ctx: typer._click.core.Context, args: list[str]) -> list[str]:
         remaining = typer._click.core.Command.parse_args(self, ctx, self._root_options_first(args))
@@ -78,25 +94,28 @@ class CodexOptionGroup(typer.core.TyperGroup):
         if any(argument in self.commands for argument in args):
             return args
         root_options: list[str] = []
-        codex_options: list[str] = []
+        host_options: list[str] = []
         index = 0
         while index < len(args):
             argument = args[index]
-            if argument in {"--workflow", "--target"} and index + 1 < len(args):
+            if argument in {"--workflow", "--target", "--host"} and index + 1 < len(args):
                 root_options.extend((argument, args[index + 1]))
                 index += 2
                 continue
-            if argument.startswith(("--workflow=", "--target=")) or argument == "--no-launch":
+            if (
+                argument.startswith(("--workflow=", "--target=", "--host="))
+                or argument == "--no-launch"
+            ):
                 root_options.append(argument)
             else:
-                codex_options.append(argument)
+                host_options.append(argument)
             index += 1
-        return [*root_options, *codex_options]
+        return [*root_options, *host_options]
 
 
 app = typer.Typer(
     help="Install and explore 172X Agents.",
-    cls=CodexOptionGroup,
+    cls=HostOptionGroup,
     invoke_without_command=True,
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
 )
@@ -287,12 +306,15 @@ def _refresh_editable_cli(source: Path) -> Path:
     return executable
 
 
-def _refresh_codex_skills(executable: Path, source: Path, home: Path) -> str:
+def _refresh_host_skills(executable: Path, source: Path, home: Path, host: str) -> str:
     """Install skills in a fresh process imported from the newly refreshed checkout."""
     environment = os.environ.copy()
-    environment["CODEX_HOME"] = str(home)
+    variable = {"codex": "CODEX_HOME", "claude": "CLAUDE_CONFIG_DIR", "gemini": "GEMINI_CLI_HOME"}[
+        host
+    ]
+    environment[variable] = str(home.parent if host == "gemini" else home)
     completed = subprocess.run(
-        [str(executable), "install", "codex", "--force"],
+        [str(executable), "install", host, "--force"],
         cwd=source,
         env=environment,
         shell=False,
@@ -302,12 +324,23 @@ def _refresh_codex_skills(executable: Path, source: Path, home: Path) -> str:
     )
     if completed.returncode != 0:
         detail = completed.stderr.strip() or completed.stdout.strip() or "unknown agents error"
-        raise LibraryError(f"Codex skill refresh failed: {detail}")
+        raise LibraryError(f"{host_name(host)} skill refresh failed: {detail}")
     return completed.stdout.strip()
+
+
+def _refresh_codex_skills(executable: Path, source: Path, home: Path) -> str:
+    """Compatibility entry point for refreshing Codex skills."""
+    return _refresh_host_skills(executable, source, home, "codex")
 
 
 @app.command("refresh")
 def refresh(
+    host: Annotated[
+        str,
+        typer.Option(
+            "--host", help="Host: codex, claude, or gemini.", autocompletion=host_completions
+        ),
+    ] = "codex",
     source: Annotated[
         Path | None,
         typer.Option(
@@ -322,17 +355,22 @@ def refresh(
         typer.Option("--dry-run", help="Show the refresh plan without changing the CLI or skills."),
     ] = False,
 ) -> None:
-    """Refresh the editable CLI and global Codex skills from local 172X Agents source."""
+    """Refresh the editable CLI and one host's global skills from local source."""
     try:
         checkout = _refresh_source(source or Path.cwd())
-        home = default_codex_home()
+        name = host_name(host)
+        home = default_host_home(host)
         if dry_run:
             typer.echo(f"Source: {checkout}")
             typer.echo("Would refresh the editable 'agents' CLI with uv.")
-            typer.echo(f"Would refresh global Codex skills under: {home}")
+            typer.echo(f"Would refresh global {name} skills under: {home}")
             return
         executable = _refresh_editable_cli(checkout)
-        skill_output = _refresh_codex_skills(executable, checkout, home)
+        skill_output = (
+            _refresh_codex_skills(executable, checkout, home)
+            if host == "codex"
+            else _refresh_host_skills(executable, checkout, home, host)
+        )
     except LibraryError as error:
         _operational_error(str(error))
     typer.echo(f"Source: {checkout}")
@@ -358,12 +396,18 @@ def install(
     """Install Forge globally once, then activate language contexts per project."""
     if ctx.invoked_subcommand is not None:
         return
-    typer.echo("Run: agents install codex")
+    typer.echo("Run: agents install codex|claude|gemini")
 
 
 @app.callback(context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
 def agents(
     ctx: typer.Context,
+    host: Annotated[
+        str,
+        typer.Option(
+            "--host", help="Host: codex, claude, or gemini.", autocompletion=host_completions
+        ),
+    ] = "codex",
     workflow: Annotated[
         str | None,
         typer.Option(
@@ -383,46 +427,52 @@ def agents(
     ] = None,
     no_launch: Annotated[
         bool,
-        typer.Option("--no-launch", help="Select without starting Codex."),
+        typer.Option("--no-launch", help="Select without starting the host."),
     ] = False,
 ) -> None:
     """Select a workflow when no subcommand has been requested."""
+    try:
+        host_name(host)
+    except LibraryError as error:
+        raise typer.BadParameter(str(error), param_hint="--host") from error
     if workflow is None:
         if ctx.args:
-            raise typer.BadParameter("Codex options require --workflow")
+            raise typer.BadParameter("Host options require --workflow")
         if no_launch:
             raise typer.BadParameter("--no-launch requires --workflow")
         return
     if ctx.invoked_subcommand is not None:
         raise typer.BadParameter("--workflow cannot be combined with an agents subcommand")
+    if no_launch and ctx.args:
+        raise typer.BadParameter("Host options cannot be combined with --no-launch")
     try:
         selected = find_item("workflows", workflow)
-        select_workflow(_target(target), workflow)
+        select_workflow(_target(target), workflow, host=host)
     except LibraryError as error:
         if "unknown workflow ID" in str(error):
             raise typer.BadParameter(str(error), param_hint="--workflow") from error
         _operational_error(str(error))
     if no_launch:
-        if ctx.args:
-            raise typer.BadParameter("Codex options cannot be combined with --no-launch")
         typer.echo(f"Active workflow: {workflow}")
-        typer.echo(
-            f"In Codex, select 172X · {selected.name.removesuffix(' Workflow')} from /skills."
-        )
+        typer.echo(_workflow_hint(host, workflow, selected.name))
         return
     try:
-        launch_codex(_target(target), workflow, tuple(ctx.args))
+        if host == "codex":
+            launch_codex(_target(target), workflow, tuple(ctx.args))
+        else:
+            launch_host(_target(target), workflow, tuple(ctx.args), host=host)
     except FileNotFoundError as error:
         typer.echo(str(error), err=True)
         typer.echo(f"Active workflow: {workflow}")
-        typer.echo(
-            f"In Codex, select 172X · {selected.name.removesuffix(' Workflow')} from /skills."
-        )
+        typer.echo(_workflow_hint(host, workflow, selected.name))
         raise typer.Exit(1) from error
 
 
 @install_app.command("codex")
-def install_codex_command(
+@install_app.command("claude")
+@install_app.command("gemini")
+def install_host_command(
+    ctx: typer.Context,
     dry_run: Annotated[
         bool,
         typer.Option("--dry-run", help="Print the global installation plan without writing files."),
@@ -439,13 +489,14 @@ def install_codex_command(
         ),
     ] = None,
 ) -> None:
-    """Install all, or selected, Forge capabilities into the current user's Codex skills."""
+    """Install all, or selected, Forge capabilities into this host's global skills."""
     try:
-        home = default_codex_home()
-        plan = install_codex(home, dry_run=dry_run, force=force, only=tuple(only or ()))
+        host = ctx.info_name or "codex"
+        home = default_host_home(host)
+        plan = install_host(home, dry_run=dry_run, force=force, only=tuple(only or ()), host=host)
     except LibraryError as error:
         _operational_error(str(error))
-    typer.echo(f"Codex home: {home}")
+    typer.echo(f"{host_name(host)} home: {home}")
     for action, path, _ in plan:
         typer.echo(f"{action} {path.as_posix()}")
     if dry_run:
@@ -453,7 +504,10 @@ def install_codex_command(
 
 
 @uninstall_app.command("codex")
-def uninstall_codex_command(
+@uninstall_app.command("claude")
+@uninstall_app.command("gemini")
+def uninstall_host_command(
+    ctx: typer.Context,
     dry_run: Annotated[
         bool,
         typer.Option("--dry-run", help="Print the global removal plan without deleting files."),
@@ -470,13 +524,14 @@ def uninstall_codex_command(
         ),
     ] = None,
 ) -> None:
-    """Remove all, or selected, Forge capabilities from the current user's Codex skills."""
+    """Remove all, or selected, Forge capabilities from this host's global skills."""
     try:
-        home = default_codex_home()
-        plan = uninstall_codex(home, dry_run=dry_run, force=force, only=tuple(only or ()))
+        host = ctx.info_name or "codex"
+        home = default_host_home(host)
+        plan = uninstall_host(home, dry_run=dry_run, force=force, only=tuple(only or ()), host=host)
     except LibraryError as error:
         _operational_error(str(error))
-    typer.echo(f"Codex home: {home}")
+    typer.echo(f"{host_name(host)} home: {home}")
     for action, path, _ in plan:
         typer.echo(f"{action} {path.as_posix()}")
     if dry_run:
@@ -485,6 +540,12 @@ def uninstall_codex_command(
 
 @app.command("activate")
 def activate(
+    host: Annotated[
+        str,
+        typer.Option(
+            "--host", help="Host: codex, claude, or gemini.", autocompletion=host_completions
+        ),
+    ] = "codex",
     language: Annotated[
         str,
         typer.Argument(
@@ -523,7 +584,9 @@ def activate(
             selected_gates = tuple(
                 item.strip().casefold() for item in prompt.split(",") if item.strip()
             )
-        profile = default_profile(language=normalized_language, gate_tools=selected_gates)
+        profile = default_profile(
+            host=host, language=normalized_language, gate_tools=selected_gates
+        )
         write_activation(Path.cwd(), path, profile, dry_run=True, force=force)
         config_action, config_path = _configure_local_provider(Path.cwd(), dry_run=dry_run)
         action, relative = write_activation(Path.cwd(), path, profile, dry_run=dry_run, force=force)
@@ -755,18 +818,23 @@ def github_merge(
 
 
 @app.command("list")
-def list_agents() -> None:
-    """List bundled agents and whether their global Codex skill is current."""
-    home = default_codex_home()
+def list_agents(
+    host: Annotated[
+        str,
+        typer.Option(
+            "--host", help="Host: codex, claude, or gemini.", autocompletion=host_completions
+        ),
+    ] = "codex",
+) -> None:
+    """List bundled agents and whether their selected host skill is current."""
+    try:
+        home = default_host_home(host)
+    except LibraryError as error:
+        _operational_error(str(error))
+    current_ids = installed_capability_ids(home, host=host)
     typer.echo(f"{'ID':<25} {'NAME':<34} INSTALLED")
     for agent in load_library("agents"):
-        expected = managed_files(only=(agent.id,))[Path("skills") / f"172x-{agent.id}" / "SKILL.md"]
-        installed = home / "skills" / f"172x-{agent.id}" / "SKILL.md"
-        current = (
-            installed.is_file()
-            and not installed.is_symlink()
-            and installed.read_bytes() == expected
-        )
+        current = agent.id in current_ids
         typer.echo(f"{agent.id:<25} {agent.name:<34} {'yes' if current else 'no'}")
 
 
@@ -843,6 +911,14 @@ def show(
 
 @app.command("doctor")
 def doctor(
+    host: Annotated[
+        str | None,
+        typer.Option(
+            "--host",
+            help="Host; defaults to activation host or codex.",
+            autocompletion=host_completions,
+        ),
+    ] = None,
     target: Annotated[
         Path | None,
         typer.Option(
@@ -867,12 +943,21 @@ def doctor(
             profile = load_profile(project)
         except LibraryError as error:
             profile_error = str(error)
-    home = default_codex_home()
-    installed_capabilities = installed_capability_ids(home) if home.is_dir() else ()
+    host = host or (profile.host if profile is not None else "codex")
+    try:
+        name = host_name(host)
+        home = default_host_home(host)
+    except LibraryError as error:
+        _operational_error(str(error))
+    if profile is not None:
+        profile = replace(profile, host=host)
+    installed_capabilities = installed_capability_ids(home, host=host) if home.is_dir() else ()
     skill_ok = bool(installed_capabilities)
     active = active_workflow(project) if project_ok else None
     active_path = project.expanduser().resolve() / ".172x/active-workflow" if project_ok else None
     active_ok = active is not None or active_path is None or not active_path.exists()
+    if active is not None:
+        active_ok = workflow_integration_current(home, active, host=host)
     typer.echo("Library:          OK")
     typer.echo(f"Target:           {'OK' if project_ok else 'FAIL'}")
     if skill_ok:
@@ -882,8 +967,12 @@ def doctor(
     else:
         typer.echo(f"Global Forge:     MISSING OR OUTDATED ({home})")
     typer.echo(f"Active workflow:  {active if active is not None else 'NONE OR INVALID'}")
-    executable_ok = shutil.which("codex") is not None
-    typer.echo(f"Codex executable: {'OK' if executable_ok else 'NOT FOUND'}")
+    if active is not None and not active_ok:
+        typer.echo(
+            f"Workflow skill:   MISSING OR OUTDATED; run: agents install {host} --only {active}"
+        )
+    executable_ok = shutil.which(host) is not None
+    typer.echo(f"{name} executable: {'OK' if executable_ok else 'NOT FOUND'}")
     prerequisite_ok = True
     if profile is not None:
         typer.echo(

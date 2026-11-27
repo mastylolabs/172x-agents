@@ -3,8 +3,8 @@
 Markdown-first, composable AI-agent workflows with a typed provider ecosystem.
 
 172X Agents gives coding-agent hosts a focused library of specialists and workflow playbooks—from
-idea discovery and architecture through implementation, QA, review, and a human decision. Codex is
-the runtime and coordinator; 172X defines the roles, handoffs, evidence, boundaries, and explicit
+idea discovery and architecture through implementation, QA, review, and a human decision. Codex,
+Claude Code, or Gemini CLI is the runtime and coordinator; 172X defines the roles, handoffs, evidence, boundaries, and explicit
 provider capabilities that workflows may use.
 
 ## Install
@@ -24,14 +24,17 @@ irm https://forge.172x.ai/install.ps1 | iex
 See the [distribution contract](docs/DISTRIBUTION.md) for release assets, checksum verification,
 and pinned installation.
 
-Install Forge capabilities once for Codex. This is personal, global installation; it does not
+Install Forge capabilities once for your coding host. This is personal, global installation; it does not
 select a language or modify a project:
 
 ```bash
 agents install codex
+# Or choose another host:
+agents install claude
+agents install gemini
 ```
 
-To install only the capabilities you want available in Codex:
+To install only the capabilities you want available in your host (replace `codex` with `claude` or `gemini`):
 
 ```bash
 agents install codex --only principal-architect --only principal-engineer
@@ -42,7 +45,7 @@ agents install codex --only dev-loop
 
 The full library remains the default. A focused workflow includes its participating specialists;
 a focused specialist includes its required shared material. Forge writes only its namespaced skills
-under your Codex home and never edits `.codex/config.toml`.
+under the selected host home and never edits host settings.
 
 Remove every global Forge skill later with:
 
@@ -90,7 +93,7 @@ activation and diagnostic support is deliberately narrower:
 
 | Concern | Supported now | Planned, not selectable |
 | --- | --- | --- |
-| Host | Codex | Claude, Gemini |
+| Host | Codex, Claude Code, Gemini CLI | — |
 | Language | Python, Rust | C++, Java, C# |
 | Source-control provider | Git + GitHub adapter | GitLab, Bitbucket adapters |
 | Platform | macOS | Linux, Windows |
@@ -98,6 +101,10 @@ activation and diagnostic support is deliberately narrower:
 The provider registry currently exposes only the implemented `source_control:github` adapter and
 its concrete capabilities. Additional families or adapters belong in the registry only when an
 implemented operation exercises their contracts.
+
+Native skill installation and interactive CLI launch are implemented for all three hosts. Workflow
+execution requires native independent delegation in the selected session; the coordinator stops
+when it is unavailable. Host behavior has not been certified by repeated model runs.
 
 `agents capabilities` reports the same distinction. 172X never presents a planned integration as
 installed or working.
@@ -134,6 +141,28 @@ library contract: routing, readiness, method, evidence, handoff, calibration, an
 does not mean repeated-host behavioral validation. Behavioral results require the documented
 manual protocol, retained transcripts, and independent scoring and are reported separately.
 
+## Use with Claude Code or Gemini CLI
+
+```bash
+agents install claude --only dev
+agents --host claude --workflow dev
+
+agents install gemini --only dev
+agents --host gemini --workflow dev
+```
+
+In Claude Code, invoke `/172x-dev` or `/172x-principal-architect`. In Gemini CLI, ask to activate
+`172x-dev` or `172x-principal-architect`; use `/skills list` to inspect discovery. The same canonical
+roles, workflows, references, and assets back each host. Codex remains the default when `--host`
+is omitted.
+
+Use `agents activate python --host claude` to record a host in local activation, and
+`agents doctor --host claude` or `agents list --host claude` to inspect that host. Uninstall with
+`agents uninstall claude` or `agents uninstall gemini`; refresh checkout skills with
+`agents refresh --host claude` or `agents refresh --host gemini`.
+
+See [host integrations](docs/HOST_INTEGRATIONS.md) for native paths and delegation requirements.
+
 ## Use with Codex
 
 The installer creates global Codex skills. In an existing Codex session, open `/skills` and select
@@ -165,6 +194,7 @@ and configuration shape.
 - [Agent catalog](docs/agents.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [CLI contract](docs/CLI.md)
+- [Host integrations](docs/HOST_INTEGRATIONS.md)
 - [Codex integration](docs/CODEX_INTEGRATION.md)
 - [Distribution](docs/DISTRIBUTION.md)
 - [Experimental status](docs/DEV_LOOP_VALIDATION.md)

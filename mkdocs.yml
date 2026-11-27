@@ -45,6 +45,7 @@ nav:
   - Agent catalog: agents.md
   - Architecture: ARCHITECTURE.md
   - CLI: CLI.md
+  - Host integrations: HOST_INTEGRATIONS.md
   - Codex integration: CODEX_INTEGRATION.md
   - Distribution: DISTRIBUTION.md
   - Experimental status: DEV_LOOP_VALIDATION.md
