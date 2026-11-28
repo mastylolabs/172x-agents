@@ -204,6 +204,12 @@ def _toml_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def _validate_context_path(path: Path) -> None:
+    """Reject rooted, drive-relative, and traversing paths before joining a workspace."""
+    if path.anchor or ".." in path.parts:
+        raise LibraryError("activation path must be repository-relative and must not contain '..'")
+
+
 def contexts_toml(contexts: tuple[ActivationContext, ...]) -> bytes:
     """Render local-only activation data in a deliberately small stable TOML format."""
     if not contexts:
@@ -214,10 +220,7 @@ def contexts_toml(contexts: tuple[ActivationContext, ...]) -> bytes:
     ]
     for context in contexts:
         validate_profile(context.profile)
-        if context.path.is_absolute() or ".." in context.path.parts:
-            raise LibraryError(
-                "activation paths must be repository-relative and must not contain '..'"
-            )
+        _validate_context_path(context.path)
         tools = ", ".join(_toml_string(tool) for tool in context.profile.gate_tools)
         lines.extend(
             (
@@ -262,10 +265,7 @@ def _parse_contexts(path: Path) -> tuple[ActivationContext, ...]:
         if not isinstance(raw_path, str) or not raw_path:
             raise LibraryError("172X context path must be a non-empty relative path")
         relative = Path(raw_path)
-        if relative.is_absolute() or ".." in relative.parts:
-            raise LibraryError(
-                "172X context path must be repository-relative and must not contain '..'"
-            )
+        _validate_context_path(relative)
         relative = Path(".") if raw_path == "." else relative
         if relative in seen:
             raise LibraryError(f"duplicate 172X activation context path: {relative}")
@@ -325,8 +325,7 @@ def write_activation(
     workspace = root.expanduser().resolve()
     if not workspace.is_dir():
         raise LibraryError(f"activation root is not a directory: {root}")
-    if relative.is_absolute() or ".." in relative.parts:
-        raise LibraryError("activation path must be repository-relative and must not contain '..'")
+    _validate_context_path(relative)
     context_path = Path(".") if relative == Path(".") else relative
     if not (workspace / context_path).is_dir():
         raise LibraryError(f"activation target is not a directory: {context_path}")
@@ -431,8 +430,8 @@ def prerequisite_rows(target: Path, profile: ProjectProfile) -> tuple[tuple[str,
     rows.append(
         (
             "Platform",
-            detected_platform() == "macos",
-            f"detected {detected_platform()}; macos is supported",
+            detected_platform() in {"macos", "windows"},
+            f"detected {detected_platform()}; macos and windows are supported",
         )
     )
     rows.append(("Host executable", shutil.which(profile.host) is not None, profile.host))
@@ -486,6 +485,6 @@ def capability_rows() -> tuple[tuple[str, str, str], ...]:
         ("provider", "github", "supported"),
         *(("provider", value, "planned") for value in PLANNED_PROVIDERS),
         ("platform", "macos", "supported"),
+        ("platform", "windows", "supported"),
         ("platform", "linux", "planned"),
-        ("platform", "windows", "planned"),
     )

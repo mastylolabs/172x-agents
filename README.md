@@ -96,7 +96,10 @@ activation and diagnostic support is deliberately narrower:
 | Host | Codex, Claude Code, Gemini CLI | — |
 | Language | Python, Rust | C++, Java, C# |
 | Source-control provider | Git + GitHub adapter | GitLab, Bitbucket adapters |
-| Platform | macOS | Linux, Windows |
+| Platform readiness | macOS, Windows | Linux |
+
+Windows passes the platform prerequisite; host, gate, Git, and GitHub CLI probes still determine
+readiness. This recognition does not certify end-to-end Windows workflow reliability.
 
 The provider registry currently exposes only the implemented `source_control:github` adapter and
 its concrete capabilities. Additional families or adapters belong in the registry only when an

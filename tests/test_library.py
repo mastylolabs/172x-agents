@@ -148,7 +148,11 @@ def test_cross_role_handoffs_preserve_invoking_workflow() -> None:
 def test_codex_skill_prevents_duplicate_stage_delegations() -> None:
     from importlib import resources
 
-    skill = resources.files("agent_workflows").joinpath("library", "codex", "SKILL.md").read_text()
+    skill = (
+        resources.files("agent_workflows")
+        .joinpath("library", "codex", "SKILL.md")
+        .read_text(encoding="utf-8")
+    )
 
     assert "Dispatch exactly one active delegation" in skill
     assert "Do not dispatch a second `brief-author` agent" in skill
@@ -167,7 +171,11 @@ def test_codex_skill_prevents_duplicate_stage_delegations() -> None:
 def test_codex_skill_exposes_the_172x_catalog_front_door() -> None:
     from importlib import resources
 
-    skill = resources.files("agent_workflows").joinpath("library", "codex", "SKILL.md").read_text()
+    skill = (
+        resources.files("agent_workflows")
+        .joinpath("library", "codex", "SKILL.md")
+        .read_text(encoding="utf-8")
+    )
 
     assert "name: 172x" in skill
     assert "`list`: Read the installed references and show two compact catalogs" in skill
@@ -181,7 +189,7 @@ def test_principal_architect_has_pattern_guidance_and_mermaid_assets() -> None:
     patterns = (
         resources.files("agent_workflows")
         .joinpath("library", "references", "platform", "architecture-patterns.md")
-        .read_text()
+        .read_text(encoding="utf-8")
     )
     assert architect.relative_path == "platform/principal-architect.md"
     assert "architecture-patterns.md" in architect.body
@@ -200,13 +208,15 @@ def test_principal_infrastructure_architect_has_cost_and_aws_poc_support() -> No
 
     architect = find_item("agents", "principal-infrastructure-architect")
     library = resources.files("agent_workflows").joinpath("library")
-    aws = library.joinpath("references", "platform", "aws-development-and-poc.md").read_text()
+    aws = library.joinpath("references", "platform", "aws-development-and-poc.md").read_text(
+        encoding="utf-8"
+    )
     method = library.joinpath(
         "references", "platform", "infrastructure-decision-method.md"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     asset = library.joinpath(
         "assets", "platform", "infrastructure-assessment-template.md"
-    ).read_text()
+    ).read_text(encoding="utf-8")
 
     assert architect.relative_path == "platform/principal-infrastructure-architect.md"
     assert architect.version == 3
@@ -340,11 +350,15 @@ def test_architecture_assets_carry_decision_evidence_and_handoff_state() -> None
     from importlib import resources
 
     library = resources.files("agent_workflows").joinpath("library")
-    architecture = library.joinpath("assets", "platform", "architecture-template.md").read_text()
+    architecture = library.joinpath("assets", "platform", "architecture-template.md").read_text(
+        encoding="utf-8"
+    )
     adr = library.joinpath(
         "assets", "platform", "architecture-decision-record-template.md"
-    ).read_text()
-    method = library.joinpath("references", "platform", "system-design-workflow.md").read_text()
+    ).read_text(encoding="utf-8")
+    method = library.joinpath("references", "platform", "system-design-workflow.md").read_text(
+        encoding="utf-8"
+    )
 
     for content in (architecture, adr):
         for required in (
@@ -572,16 +586,16 @@ def test_new_role_cores_make_verdict_precedence_and_supplied_state_explicit() ->
     operational = find_item("agents", "operational-readiness-reviewer")
     threat_reference = library.joinpath(
         "references", "security", "preimplementation-threat-modeling.md"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     threat_asset = library.joinpath(
         "assets", "security", "threat-control-contract-template.md"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     operational_reference = library.joinpath(
         "references", "quality", "operational-readiness-review.md"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     operational_asset = library.joinpath(
         "assets", "quality", "operational-readiness-report-template.md"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     threat_core = " ".join(threat.body.split())
     operational_core = " ".join(operational.body.split())
     threat_reference = " ".join(threat_reference.split())
@@ -776,7 +790,9 @@ def test_release_remediation_assets_preserve_status_and_finding_lifecycle() -> N
     from importlib import resources
 
     library = resources.files("agent_workflows").joinpath("library")
-    threat_report = library.joinpath("assets", "security", "threat-model-template.md").read_text()
+    threat_report = library.joinpath("assets", "security", "threat-model-template.md").read_text(
+        encoding="utf-8"
+    )
 
     assert "MF / NH / Q" in threat_report
     assert "Open or resolved disposition" in threat_report
@@ -792,7 +808,9 @@ def test_release_remediation_assets_preserve_status_and_finding_lifecycle() -> N
         ("assets", "security", "threat-model-template.md"),
     )
     for path in template_paths:
-        assert "Calibration excerpt" not in library.joinpath(*path).read_text(), path
+        assert "Calibration excerpt" not in library.joinpath(*path).read_text(encoding="utf-8"), (
+            path
+        )
 
 
 def test_principal_codebase_reviewer_assesses_intent_and_determinism() -> None:

@@ -23,8 +23,10 @@ The `dev` workflow coordinates independent Principal Engineer, QA Engineer, and 
 then stops for a human merge decision.
 
 Forge installation is global and language-neutral. Python and Rust are supported local activation
-profiles today. Codex, Claude Code, and Gemini CLI support native skills and CLI launch; other
-languages, Linux, and Windows activation profiles are planned.
+profiles today. Codex, Claude Code, and Gemini CLI support native skills and CLI launch. Platform
+readiness recognizes macOS and Windows; other languages and Linux remain planned. Windows
+recognition does not certify end-to-end workflow reliability; host, gate, Git, and GitHub CLI probes
+still apply.
 
 For a repository that deliberately opts in, `dev-loop` takes a task through branch creation,
 engineering gates, pull-request creation, independent review, and a guarded merge path. It remains

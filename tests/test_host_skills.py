@@ -2,12 +2,13 @@
 
 import re
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
-from agent_workflows import agents_cli
+from agent_workflows import agents_cli, host_skills
 from agent_workflows.agents_cli import create_app
 from agent_workflows.host_skills import (
     default_host_home,
@@ -86,6 +87,37 @@ def test_full_projection_preserves_canonical_library_and_closes_support(host: st
         assert b"Never substitute coordinator self-review" in coordinator.replace(b"\n", b" ")
 
 
+@pytest.mark.parametrize("newline", ("\n", "\r\n"), ids=("lf", "crlf"))
+def test_coordinator_projection_handles_checkout_newlines(
+    host: str, newline: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = (
+        ("---\nname: 172x\ndescription: specialist Codex agents\n---\n## Commands\n$172x run dev\n")
+        .replace("\n", newline)
+        .encode("utf-8")
+    )
+    requirements = "## Requirements\nIndependent delegation is required.\n"
+
+    def resource_bytes(parts: tuple[str, ...]) -> bytes:
+        if parts == ("codex", "SKILL.md"):
+            return source
+        assert parts == ("hosts", "requirements.md")
+        return requirements.replace("\n", newline).encode("utf-8")
+
+    monkeypatch.setattr(host_skills, "_resource_bytes", resource_bytes)
+
+    projected = host_skills._coordinator_skill(host)
+
+    if host == "codex":
+        assert projected == source
+    else:
+        assert b"name: 172x-agents\n" in projected
+        assert (requirements + "\n## Commands\n").encode("utf-8") in projected
+        assert host_skills.host_name(host).encode("utf-8") in projected
+        assert b"Codex" not in projected
+        assert b"\r" not in projected
+
+
 def test_installer_is_dry_run_idempotent_and_isolated(
     host: str, monkeypatch, tmp_path: Path
 ) -> None:
@@ -138,15 +170,32 @@ def test_focused_workflow_selection_and_stale_conflicts_are_atomic(
     }
 
 
-def test_conflicts_and_symlinks_fail_before_any_write_even_with_force(
-    host: str, tmp_path: Path
+def test_modified_file_conflicts_fail_before_any_write(host: str, tmp_path: Path) -> None:
+    home = tmp_path / host
+    managed = home / "skills/172x-agents/SKILL.md"
+    managed.parent.mkdir(parents=True)
+    managed.write_bytes(b"user changes\n")
+    original = {
+        path.relative_to(home): path.read_bytes() for path in home.rglob("*") if path.is_file()
+    }
+
+    for operation in (install_host, uninstall_host):
+        with pytest.raises(LibraryError, match="conflicts"):
+            operation(home, host=host)
+        assert {
+            path.relative_to(home): path.read_bytes() for path in home.rglob("*") if path.is_file()
+        } == original
+
+
+def test_symlinks_fail_before_any_write_even_with_force(
+    host: str, tmp_path: Path, directory_symlink: Callable[[Path, Path], None]
 ) -> None:
     home = tmp_path / host
     outside = tmp_path / "outside"
     outside.mkdir()
     root = home / "skills"
     root.mkdir(parents=True)
-    (root / "172x-agents").symlink_to(outside, target_is_directory=True)
+    directory_symlink(root / "172x-agents", outside)
     for force in (False, True):
         with pytest.raises(LibraryError, match="conflicts"):
             install_host(home, host=host, force=force)

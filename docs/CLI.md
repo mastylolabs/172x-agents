@@ -113,6 +113,10 @@ local activation host, or Codex when activation is absent. `--host` overrides th
 selection without changing activation. An active workflow with missing or outdated dependencies
 fails diagnostics even when other installed specialists are current.
 
+The platform prerequisite accepts macOS and Windows. Linux remains planned and unsupported.
+Windows recognition does not certify end-to-end workflow reliability; the host, gate, Git, and
+GitHub CLI probes still apply. `agents capabilities` reports these platform statuses.
+
 ## Library and workflows
 
 ```text
