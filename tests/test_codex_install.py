@@ -1,4 +1,5 @@
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -391,12 +392,14 @@ def test_global_install_conflicts_are_all_or_nothing_and_force_is_namespaced(
     assert unrelated.read_text(encoding="utf-8") == "keep\n"
 
 
-def test_global_install_refuses_managed_path_symlinks(tmp_path: Path) -> None:
+def test_global_install_refuses_managed_path_symlinks(
+    tmp_path: Path, directory_symlink: Callable[[Path, Path], None]
+) -> None:
     home = tmp_path / "codex-home"
     outside = tmp_path / "outside"
     home.mkdir()
     outside.mkdir()
-    (home / "skills").symlink_to(outside, target_is_directory=True)
+    directory_symlink(home / "skills", outside)
 
     with pytest.raises(LibraryError, match="conflicts"):
         install_codex(home)

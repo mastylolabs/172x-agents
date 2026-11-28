@@ -88,6 +88,18 @@ uv pip install --python "$package_venv/bin/python" dist/*.whl
 Run focused checks while working, but do not describe an omitted final command as a pass. Generated
 Forge catalog data must come from `npm run catalog` or `npm run build`, never a manual JSON edit.
 
+On Windows, use the existing Git for Windows installation for POSIX installer tests. The test
+harness finds Git's `usr/bin/sh.exe` and adds its shell utilities and `mingw64/bin` only to the
+installer child process PATH. It does not use the WindowsApps WSL launcher or change the user's
+PATH. A missing shell fails these tests rather than skipping them. Use the existing environment
+with `uv run --no-sync` when dependencies have already been installed from the frozen lockfile.
+
+Symlink-specific tests attempt real directory symlinks. If the OS denies creation (including
+Windows error 1314 without Developer Mode or the required privilege), pytest reports those cases
+as skipped with the reason. Modified-file conflict and unrelated-file preservation tests still
+run. Run the symlink cases on a capable host to verify real link refusal; production protections
+apply even with `--force` and are never relaxed by the fixture.
+
 ## Pull requests
 
 Keep pull requests small and explain:

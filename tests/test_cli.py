@@ -451,6 +451,14 @@ def test_domains_and_capabilities_are_available() -> None:
     assert capabilities.exit_code == 0
     assert "rust" in capabilities.output
     assert "planned" in capabilities.output
+    platforms = [
+        line.split() for line in capabilities.output.splitlines() if line.startswith("platform")
+    ]
+    assert platforms == [
+        ["platform", "macos", "supported"],
+        ["platform", "windows", "supported"],
+        ["platform", "linux", "planned"],
+    ]
 
 
 def test_providers_lists_registered_provider_capabilities() -> None:

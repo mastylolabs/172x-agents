@@ -165,8 +165,11 @@ merge, and reviewer defaults. Both locations are local to the checkout and do no
 status`.
 
 The supported hosts are Codex, Claude Code, and Gemini CLI. The activatable languages are Python
-and Rust. Other languages, concrete providers, Linux, and Windows are listed as **planned** by `agents capabilities`; the loader rejects them rather than
-creating empty adapters or pretending an integration works.
+and Rust. Platform readiness recognizes macOS and Windows; Linux remains **planned** and fails
+the platform prerequisite. Other languages and concrete providers remain **planned** in
+`agents capabilities` and are rejected rather than creating empty adapters. Windows recognition
+does not certify end-to-end workflow reliability; actual host, gate, Git, and GitHub CLI probes
+still determine readiness.
 
 Gates are selected tool IDs from the language profile. Each maps to a safe argument-list command.
 Python may recognize an existing `uv` or Poetry runner; Rust uses the existing `cargo` executable

@@ -74,9 +74,10 @@ them. In a monorepo, select the package path explicitly:
 agents activate python --path services/api
 ```
 
-Python and Rust are activatable today. Other languages, Linux, and Windows activation profiles are
-planned; use `agents capabilities` to see the current boundary. Rust uses `cargo fmt`,
-`cargo clippy`, and `cargo test` as its default gates.
+Python and Rust are activatable today. Platform readiness recognizes macOS and Windows; other
+languages and Linux remain planned. Use `agents capabilities` to see the current boundary. Windows
+recognition does not certify end-to-end workflow reliability; host, gate, Git, and GitHub CLI probes
+still apply. Rust uses `cargo fmt`, `cargo clippy`, and `cargo test` as its default gates.
 
 Use `agents providers` to see the registered integration families and implemented capabilities.
 GitHub is the first source-control adapter; the workflow contracts are provider-neutral.

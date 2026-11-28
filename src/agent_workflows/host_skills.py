@@ -58,7 +58,8 @@ def _coordinator_skill(host: str) -> bytes:
     if host == "codex":
         return contents
     invocation = "/172x-agents" if host == "claude" else "Use the 172x-agents skill to"
-    text = contents.decode().replace("name: 172x\n", "name: 172x-agents\n")
+    text = contents.decode("utf-8").replace("\r\n", "\n")
+    text = text.replace("name: 172x\n", "name: 172x-agents\n")
     text = text.replace("specialist Codex agents", f"specialist {host_name(host)} agents")
     text = text.replace("$172x", invocation)
     text = text.replace(
@@ -71,7 +72,8 @@ def _coordinator_skill(host: str) -> bytes:
         if host == "claude"
         else "ask Gemini to activate the dedicated `172x-<capability-id>` skill instead.",
     )
-    requirements = _resource_bytes(("hosts", "requirements.md")).decode()
+    requirements = _resource_bytes(("hosts", "requirements.md")).decode("utf-8")
+    requirements = requirements.replace("\r\n", "\n")
     text = text.replace("## Commands\n", f"{requirements}\n## Commands\n")
     return text.encode()
 
