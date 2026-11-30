@@ -13,3 +13,10 @@ probe = ["cargo", "clippy", "--version"]
 [test]
 command = ["cargo", "test", "--all-targets", "--all-features"]
 probe = ["cargo", "test", "--help"]
+
+[resources]
+recommended_debug_info = "line-tables-only"
+recommended_incremental = "0"
+max_product_gb = 25
+min_free_gb = 50
+max_worktrees = 2

@@ -16,7 +16,7 @@ from .library import LibraryError
 
 CONTEXT_PATH = Path(".172x/contexts.toml")
 SUPPORTED_HOST = "codex"
-SUPPORTED_HOSTS = ("codex", "claude", "gemini")
+SUPPORTED_HOSTS = ("codex", "antigravity", "claude", "gemini")
 SUPPORTED_LANGUAGE = "python"
 SUPPORTED_LANGUAGES = ("python", "rust")
 SUPPORTED_SCM = "git"
@@ -430,11 +430,12 @@ def prerequisite_rows(target: Path, profile: ProjectProfile) -> tuple[tuple[str,
     rows.append(
         (
             "Platform",
-            detected_platform() in {"macos", "windows"},
-            f"detected {detected_platform()}; macos and windows are supported",
+            detected_platform() in {"macos", "windows", "linux"},
+            f"detected {detected_platform()}; macos, windows, and linux are supported",
         )
     )
-    rows.append(("Host executable", shutil.which(profile.host) is not None, profile.host))
+    executable = "agy" if profile.host == "antigravity" else profile.host
+    rows.append(("Host executable", shutil.which(executable) is not None, executable))
     for tool, command in zip(
         profile.gate_tools, gate_probe_commands(project, profile), strict=True
     ):
@@ -486,5 +487,5 @@ def capability_rows() -> tuple[tuple[str, str, str], ...]:
         *(("provider", value, "planned") for value in PLANNED_PROVIDERS),
         ("platform", "macos", "supported"),
         ("platform", "windows", "supported"),
-        ("platform", "linux", "planned"),
+        ("platform", "linux", "supported"),
     )

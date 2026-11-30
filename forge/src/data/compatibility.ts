@@ -13,8 +13,9 @@ export const compatibility: SupportGroup[] = [
   {
     category: 'Hosts',
     items: [
-      { name: 'Codex', status: 'supported', note: 'Native skills and CLI launch' },
-      { name: 'Claude Code', status: 'supported', note: 'Native skills and CLI launch' },
+      { name: 'Codex', status: 'supported', note: 'Native global skills, portable .agents/skills, and CLI launch' },
+      { name: 'Antigravity', status: 'supported', note: 'Native global skills, portable .agents/skills, model tiers, and CLI launch' },
+      { name: 'Claude Code', status: 'supported', note: 'Native global skills, tiered subagents, and CLI launch' },
       { name: 'Gemini CLI', status: 'supported', note: 'Native skills and CLI launch' },
     ],
   },
@@ -22,10 +23,11 @@ export const compatibility: SupportGroup[] = [
     category: 'Languages',
     items: [
       { name: 'Python', status: 'supported' },
+      { name: 'Rust', status: 'supported', note: 'Shared-cache and debug-size resource budgets' },
+      { name: 'TypeScript', status: 'planned' },
       { name: 'C++', status: 'planned' },
       { name: 'Java', status: 'planned' },
       { name: 'C#', status: 'planned' },
-      { name: 'Rust', status: 'planned' },
     ],
   },
   {
@@ -41,8 +43,8 @@ export const compatibility: SupportGroup[] = [
     category: 'Platforms',
     items: [
       { name: 'macOS', status: 'supported' },
-      { name: 'Linux', status: 'planned' },
-      { name: 'Windows', status: 'planned' },
+      { name: 'Windows', status: 'supported' },
+      { name: 'Linux', status: 'supported' },
     ],
   },
 ]

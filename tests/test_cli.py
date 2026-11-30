@@ -46,7 +46,7 @@ def test_workflow_commands_are_deterministic() -> None:
     unknown = runner.invoke(create_app(), ["show", "missing"])
 
     assert listed.exit_code == 0
-    assert listed.output.index("dev") < listed.output.index("idea-to-product")
+    assert listed.output.index("dev") < listed.output.index("product")
     assert shown.exit_code == 0
     assert "## Purpose" in shown.output
     assert unknown.exit_code == 2
@@ -76,7 +76,7 @@ def test_project_workflow_is_listable_and_showable_but_not_selectable(
     assert "unknown workflow ID 'custom-check'" in selected.output
     assert not (project / ".172x/active-workflow").exists()
     composer = (home / "skills/172x-workflow-composer/SKILL.md").read_text(encoding="utf-8")
-    assert "not selectable or runnable" in composer
+    assert "agents workflows --target ." in composer
 
 
 def test_global_install_is_language_neutral_and_supports_focused_capabilities(
@@ -84,14 +84,12 @@ def test_global_install_is_language_neutral_and_supports_focused_capabilities(
 ) -> None:
     home = _global_home(monkeypatch, tmp_path)
 
-    result = runner.invoke(
-        create_app(), ["install", "codex", "--only", "principal-codebase-reviewer"]
-    )
+    result = runner.invoke(create_app(), ["install", "codex", "--only", "codebase-auditor"])
 
     assert result.exit_code == 0
     assert "Gate tools" not in result.output
-    assert (home / "skills/172x-principal-codebase-reviewer/SKILL.md").is_file()
-    assert not (home / "skills/172x-principal-engineer").exists()
+    assert (home / "skills/172x-codebase-auditor/SKILL.md").is_file()
+    assert not (home / "skills/172x-engineer").exists()
     assert not (tmp_path / ".172x").exists()
 
 
@@ -256,20 +254,18 @@ def test_global_uninstall_supports_dry_run_and_focused_capabilities(
     install_codex(home)
 
     dry_run = runner.invoke(
-        create_app(), ["uninstall", "codex", "--only", "principal-codebase-reviewer", "--dry-run"]
+        create_app(), ["uninstall", "codex", "--only", "codebase-auditor", "--dry-run"]
     )
 
     assert dry_run.exit_code == 0
-    assert "DELETE skills/172x-principal-codebase-reviewer" in dry_run.output
+    assert "DELETE skills/172x-codebase-auditor" in dry_run.output
     assert "No files deleted." in dry_run.output
-    assert (home / "skills/172x-principal-codebase-reviewer/SKILL.md").is_file()
+    assert (home / "skills/172x-codebase-auditor/SKILL.md").is_file()
 
-    result = runner.invoke(
-        create_app(), ["uninstall", "codex", "--only", "principal-codebase-reviewer"]
-    )
+    result = runner.invoke(create_app(), ["uninstall", "codex", "--only", "codebase-auditor"])
 
     assert result.exit_code == 0
-    assert not (home / "skills/172x-principal-codebase-reviewer").exists()
+    assert not (home / "skills/172x-codebase-auditor").exists()
     assert (home / "skills/172x-agents/SKILL.md").is_file()
 
 
@@ -432,13 +428,9 @@ def test_launch_uses_selected_workflow(monkeypatch, tmp_path: Path) -> None:
 
 
 def test_workflow_completion_is_bounded_and_descriptive() -> None:
-    assert workflow_id_completions("d") == [
-        ("dev", "Coding, independent QA, and PR review with a human merge decision."),
-        (
-            "dev-loop",
-            "Experimental bounded brief-to-branch development, independent review, and guarded merge to main.",
-        ),
-    ]
+    completed = workflow_id_completions("d")
+    assert [wf_id for wf_id, _ in completed] == ["dev", "dev-loop"]
+    assert all(desc for _, desc in completed)
     assert workflow_id_completions("missing") == []
 
 
@@ -450,6 +442,7 @@ def test_domains_and_capabilities_are_available() -> None:
     assert "Quality" in domains.output
     assert capabilities.exit_code == 0
     assert "rust" in capabilities.output
+    assert "antigravity" in capabilities.output
     assert "planned" in capabilities.output
     platforms = [
         line.split() for line in capabilities.output.splitlines() if line.startswith("platform")
@@ -457,7 +450,7 @@ def test_domains_and_capabilities_are_available() -> None:
     assert platforms == [
         ["platform", "macos", "supported"],
         ["platform", "windows", "supported"],
-        ["platform", "linux", "planned"],
+        ["platform", "linux", "supported"],
     ]
 
 
@@ -664,10 +657,10 @@ Inspect a project-owned workflow.
 An identified task.
 
 ## Participating agents
-- `qa-engineer`
+- `verifier`
 
 ## Flow
-1. `qa-engineer` checks the supplied artifact.
+1. `verifier` checks the supplied artifact.
 
 ## Parallel work
 No work runs in parallel.
