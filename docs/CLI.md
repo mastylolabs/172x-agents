@@ -33,6 +33,8 @@ agents resources gate-digest [--target PATH]
 agents refresh [--host codex|antigravity|claude|gemini] [--source PATH] [--dry-run]
 ```
 
+Reinstalls the editable `172x-agents` `uv` tool from a validated checkout and updates the selected host's global skills. When invoked from the active `uv`-installed `agents` executable, it hands off the reinstall to a detached external Python worker after process exit so Windows and POSIX file locks are released first; failed refreshes automatically restore the previously backed-up tool environment and shims.
+
 ## Uninstall Forge
 
 ```text

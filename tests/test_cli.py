@@ -1,3 +1,4 @@
+import os
 import subprocess
 from pathlib import Path
 
@@ -5,6 +6,7 @@ import typer
 from typer.testing import CliRunner
 
 from agent_workflows import agents_cli
+from agent_workflows import refresh as refresh_module
 from agent_workflows.agents_cli import create_app, workflow_id_completions
 from agent_workflows.codex import install_codex
 from agent_workflows.github import (
@@ -174,9 +176,11 @@ def test_refresh_rejects_non_172x_agents_checkout(tmp_path: Path) -> None:
 def test_refresh_uses_uv_editable_force_install(monkeypatch, tmp_path: Path) -> None:
     checkout = tmp_path / "172x-agents"
     checkout.mkdir()
+    tool_directory = tmp_path / "uv-tools"
     bin_directory = tmp_path / "bin"
     bin_directory.mkdir()
-    executable = bin_directory / "agents"
+    executable_name = "agents.exe" if os.name == "nt" else "agents"
+    executable = bin_directory / executable_name
     executable.write_text("#!/bin/sh\n", encoding="utf-8")
     executable.chmod(0o755)
     calls: list[tuple[list[str], Path]] = []
@@ -195,20 +199,24 @@ def test_refresh_uses_uv_editable_force_install(monkeypatch, tmp_path: Path) -> 
         assert check is False
         assert capture_output is True
         assert text is True
-        stdout = f"{bin_directory}\n" if arguments[-1:] == ["--bin"] else ""
-        return subprocess.CompletedProcess(arguments, 0, stdout, "")
+        if arguments[-2:] == ["tool", "dir"]:
+            return subprocess.CompletedProcess(arguments, 0, f"{tool_directory}\n", "")
+        if arguments[-1:] == ["--bin"]:
+            return subprocess.CompletedProcess(arguments, 0, f"{bin_directory}\n", "")
+        return subprocess.CompletedProcess(arguments, 0, "", "")
 
-    monkeypatch.setattr(agents_cli.shutil, "which", lambda name: "/usr/local/bin/uv")
-    monkeypatch.setattr(agents_cli.subprocess, "run", fake_run)
+    monkeypatch.setattr(refresh_module.shutil, "which", lambda name: "/usr/local/bin/uv")
+    monkeypatch.setattr(refresh_module.subprocess, "run", fake_run)
 
     selected = agents_cli._refresh_editable_cli(checkout)
 
     assert calls == [
+        (["/usr/local/bin/uv", "tool", "dir"], checkout),
+        (["/usr/local/bin/uv", "tool", "dir", "--bin"], checkout),
         (
             ["/usr/local/bin/uv", "tool", "install", "--editable", str(checkout), "--force"],
             checkout,
         ),
-        (["/usr/local/bin/uv", "tool", "dir", "--bin"], checkout),
     ]
     assert selected == executable
 
@@ -237,7 +245,7 @@ def test_refresh_skills_uses_exact_new_cli_process(monkeypatch, tmp_path: Path) 
         assert text is True
         return subprocess.CompletedProcess(arguments, 0, "skills refreshed\n", "")
 
-    monkeypatch.setattr(agents_cli.subprocess, "run", fake_run)
+    monkeypatch.setattr(refresh_module.subprocess, "run", fake_run)
 
     output = agents_cli._refresh_codex_skills(executable, checkout, home)
 

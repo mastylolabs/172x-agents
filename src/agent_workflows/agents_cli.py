@@ -5,9 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 import sys
-import tomllib
 from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, cast
@@ -65,6 +63,16 @@ from .providers.config import (
     local_project_config_path,
     shared_project_config_path,
     write_local_project_config,
+)
+from .refresh import (
+    RefreshError,
+    ToolLocations,
+    find_refresh_source,
+    install_editable_with_recovery,
+    is_self_refresh,
+    resolve_tool_locations,
+    run_host_skill_install,
+    schedule_self_refresh,
 )
 from .resources import (
     DEFAULT_MAX_PRODUCT_GB,
@@ -265,88 +273,43 @@ def merge_pull_request(target: Path, pr_number: int) -> tuple[MergeGate, bool]:
 
 def _refresh_source(start: Path) -> Path:
     """Find the nearest 172X Agents checkout containing the canonical project metadata."""
-    candidate = start.expanduser().resolve()
-    if candidate.is_file():
-        candidate = candidate.parent
-    for directory in (candidate, *candidate.parents):
-        metadata_path = directory / "pyproject.toml"
-        if not metadata_path.is_file():
-            continue
-        try:
-            metadata = tomllib.loads(metadata_path.read_text(encoding="utf-8"))
-        except (OSError, tomllib.TOMLDecodeError) as error:
-            raise LibraryError(f"invalid project metadata: {metadata_path}") from error
-        project = metadata.get("project")
-        if isinstance(project, dict) and project.get("name") == "172x-agents":
-            return directory
-    raise LibraryError(
-        "agents refresh must run inside a local 172x-agents checkout; "
-        "use --source PATH to specify one"
-    )
+    try:
+        return find_refresh_source(start)
+    except RefreshError as error:
+        raise LibraryError(str(error)) from error
 
 
-def _refresh_editable_cli(source: Path) -> Path:
-    """Replace the user-level CLI tool and return its exact installed executable."""
-    uv = shutil.which("uv")
-    if uv is None:
-        raise LibraryError("agents refresh requires 'uv' on PATH")
-    completed = subprocess.run(
-        [uv, "tool", "install", "--editable", str(source), "--force"],
-        cwd=source,
-        shell=False,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if completed.returncode != 0:
-        detail = completed.stderr.strip() or completed.stdout.strip() or "unknown uv error"
-        raise LibraryError(f"editable CLI refresh failed: {detail}")
-    bin_directory = subprocess.run(
-        [uv, "tool", "dir", "--bin"],
-        cwd=source,
-        shell=False,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if bin_directory.returncode != 0:
-        detail = bin_directory.stderr.strip() or bin_directory.stdout.strip() or "unknown uv error"
-        raise LibraryError(f"could not locate refreshed CLI: {detail}")
-    raw_directory = bin_directory.stdout.strip()
-    if not raw_directory:
-        raise LibraryError("could not locate refreshed CLI: uv returned an empty bin directory")
-    executable = Path(raw_directory).expanduser()
-    if not executable.is_absolute():
-        executable = source / executable
-    executable = executable / "agents"
-    if not executable.is_file() or not os.access(executable, os.X_OK):
-        raise LibraryError(f"refreshed agents executable is unavailable: {executable}")
-    return executable
+def _try_resolve_tool_locations(source: Path) -> ToolLocations | None:
+    """Resolve uv tool directories when uv is available without failing dry-runs."""
+    try:
+        return resolve_tool_locations(source)
+    except RefreshError:
+        return None
+
+
+def _refresh_editable_cli(source: Path, *, locations: ToolLocations | None = None) -> Path:
+    """Replace the user-level CLI tool safely and return its exact installed executable."""
+    try:
+        resolved = locations or resolve_tool_locations(source)
+        if is_self_refresh(resolved):
+            raise RefreshError(
+                "cannot replace the active uv tool environment while its executable is running; "
+                "run 'agents refresh' to hand off safely after process exit"
+            )
+        return install_editable_with_recovery(source, resolved)
+    except RefreshError as error:
+        raise LibraryError(str(error)) from error
 
 
 def _refresh_host_skills(executable: Path, source: Path, home: Path, host: str) -> str:
     """Install skills in a fresh process imported from the newly refreshed checkout."""
-    environment = os.environ.copy()
-    variable = {
-        "codex": "CODEX_HOME",
-        "antigravity": "ANTIGRAVITY_HOME",
-        "claude": "CLAUDE_CONFIG_DIR",
-        "gemini": "GEMINI_CLI_HOME",
-    }[host]
-    environment[variable] = str(home.parent if host == "gemini" else home)
-    completed = subprocess.run(
-        [str(executable), "install", host, "--force"],
-        cwd=source,
-        env=environment,
-        shell=False,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if completed.returncode != 0:
-        detail = completed.stderr.strip() or completed.stdout.strip() or "unknown agents error"
-        raise LibraryError(f"{host_name(host)} skill refresh failed: {detail}")
-    return completed.stdout.strip()
+    try:
+        return run_host_skill_install(executable, source, home, host)
+    except RefreshError as error:
+        message = str(error).replace(
+            f"{host} skill refresh failed:", f"{host_name(host)} skill refresh failed:", 1
+        )
+        raise LibraryError(message) from error
 
 
 def _refresh_codex_skills(executable: Path, source: Path, home: Path) -> str:
@@ -383,10 +346,26 @@ def refresh(
         checkout = _refresh_source(source or Path.cwd())
         name = host_name(host)
         home = default_host_home(host)
+        locations = _try_resolve_tool_locations(checkout)
+        self_refresh = locations is not None and is_self_refresh(locations)
         if dry_run:
             typer.echo(f"Source: {checkout}")
             typer.echo("Would refresh the editable 'agents' CLI with uv.")
+            if self_refresh:
+                typer.echo(
+                    "Refresh mode: post-exit detached worker handoff (active uv tool executable)."
+                )
             typer.echo(f"Would refresh global {name} skills under: {home}")
+            return
+        if self_refresh and locations is not None:
+            scheduled = schedule_self_refresh(checkout, locations, host=host, home=home)
+            typer.echo(f"Source: {checkout}")
+            typer.echo(
+                "Editable 'agents' CLI: scheduled post-exit refresh "
+                f"(worker PID {scheduled.worker_pid})"
+            )
+            typer.echo(f"Global {name} skills will refresh after this process exits under: {home}")
+            typer.echo(f"Status log: {scheduled.log_path}")
             return
         executable = _refresh_editable_cli(checkout)
         skill_output = (
@@ -394,7 +373,7 @@ def refresh(
             if host == "codex"
             else _refresh_host_skills(executable, checkout, home, host)
         )
-    except LibraryError as error:
+    except (LibraryError, RefreshError) as error:
         _operational_error(str(error))
     typer.echo(f"Source: {checkout}")
     typer.echo("Editable 'agents' CLI: refreshed")
