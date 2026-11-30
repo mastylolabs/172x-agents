@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -209,20 +210,24 @@ def test_install_editable_succeeds_and_cleans_up_backup_directory(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     checkout = _create_checkout(tmp_path)
-    locations, _ = _seed_tool_install(tmp_path, windows_layout=True)
+    is_windows = os.name == "nt"
+    locations, _ = _seed_tool_install(tmp_path, windows_layout=is_windows)
+    shim_name = "agents.exe" if is_windows else "agents"
 
     def simulate_success(
         arguments: list[str],
         **_kwargs: object,
     ) -> subprocess.CompletedProcess[str]:
-        (locations.bin_dir / "agents.exe").write_text("agents-shim-v2", encoding="utf-8")
+        shim = locations.bin_dir / shim_name
+        shim.write_text("agents-shim-v2", encoding="utf-8")
+        shim.chmod(0o755)
         return subprocess.CompletedProcess(arguments, 0, "Installed 172x-agents\n", "")
 
     monkeypatch.setattr(refresh.subprocess, "run", simulate_success)
 
     executable = refresh.install_editable_with_recovery(checkout, locations)
 
-    assert executable == locations.bin_dir / "agents.exe"
+    assert executable == locations.bin_dir / shim_name
     assert executable.read_text(encoding="utf-8") == "agents-shim-v2"
     assert list(locations.tool_dir.glob(".172x-agents-backup-*")) == []
 
@@ -333,7 +338,9 @@ def test_execute_worker_waits_for_real_parent_exit_and_refreshes(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     checkout = _create_checkout(tmp_path)
-    locations, _ = _seed_tool_install(tmp_path, windows_layout=True)
+    is_windows = os.name == "nt"
+    locations, _ = _seed_tool_install(tmp_path, windows_layout=is_windows)
+    shim_name = "agents.exe" if is_windows else "agents"
     home = tmp_path / "codex-home"
     log_path = tmp_path / "worker-ok.log"
     events: list[str] = []
@@ -342,6 +349,9 @@ def test_execute_worker_waits_for_real_parent_exit_and_refreshes(
         [sys.executable, "-c", "import time; time.sleep(0.15)"],
         shell=False,
     )
+    # Reap the short-lived child on exit so POSIX os.kill(pid, 0) does not see a zombie.
+    reaper = threading.Thread(target=sleeper.wait, daemon=True)
+    reaper.start()
     try:
 
         def fake_run(
@@ -351,7 +361,9 @@ def test_execute_worker_waits_for_real_parent_exit_and_refreshes(
             assert sleeper.poll() is not None, "worker started uv before parent exited"
             if arguments[0] == "uv":
                 events.append("uv-install")
-                (locations.bin_dir / "agents.exe").write_text("agents-v2", encoding="utf-8")
+                shim = locations.bin_dir / shim_name
+                shim.write_text("agents-v2", encoding="utf-8")
+                shim.chmod(0o755)
                 return subprocess.CompletedProcess(arguments, 0, "", "")
             events.append("install-skills")
             return subprocess.CompletedProcess(arguments, 0, f"Codex home: {home}\n", "")
@@ -367,7 +379,7 @@ def test_execute_worker_waits_for_real_parent_exit_and_refreshes(
             log_path=log_path,
         )
     finally:
-        sleeper.wait(timeout=5)
+        reaper.join(timeout=5)
 
     assert exit_code == 0
     assert events == ["uv-install", "install-skills"]
