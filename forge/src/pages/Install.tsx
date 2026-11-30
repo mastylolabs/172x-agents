@@ -9,6 +9,7 @@ type Scope = 'entire' | 'selected'
 
 const hosts = [
   { id: 'codex', name: 'Codex', enabled: true },
+  { id: 'antigravity', name: 'Antigravity', enabled: true },
   { id: 'claude', name: 'Claude Code', enabled: true },
   { id: 'gemini', name: 'Gemini CLI', enabled: true },
 ]
@@ -17,8 +18,8 @@ export default function Install() {
   const [host, setHost] = useState('codex')
   const [scope, setScope] = useState<Scope>('entire')
   const [selected, setSelected] = useState<string[]>([
-    'principal-architect',
-    'principal-engineer',
+    'system-architect',
+    'engineer',
   ])
 
   const toggle = (slug: string) =>

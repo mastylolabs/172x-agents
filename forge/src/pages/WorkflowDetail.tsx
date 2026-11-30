@@ -163,6 +163,7 @@ export default function WorkflowDetail() {
               Host
               <select value={host} onChange={(event) => setHost(event.target.value)} className="ml-2 rounded border border-border bg-card p-2 text-foreground">
                 <option value="codex">Codex</option>
+                <option value="antigravity">Antigravity</option>
                 <option value="claude">Claude Code</option>
                 <option value="gemini">Gemini CLI</option>
               </select>

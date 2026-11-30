@@ -21,6 +21,7 @@ export default function InstallCard({ agent }: { agent: Agent }) {
         Host
         <select value={host} onChange={(event) => setHost(event.target.value)} className="ml-2 rounded border border-border bg-card p-2 text-foreground">
           <option value="codex">Codex</option>
+          <option value="antigravity">Antigravity</option>
           <option value="claude">Claude Code</option>
           <option value="gemini">Gemini CLI</option>
         </select>
@@ -35,6 +36,7 @@ export default function InstallCard({ agent }: { agent: Agent }) {
         </div>
         <ul className="mt-2 space-y-1.5">
           <AvailabilityRow name="Codex" status="Available now" available />
+          <AvailabilityRow name="Antigravity" status="Available now" available />
           <AvailabilityRow name="Claude Code" status="Available now" available />
           <AvailabilityRow name="Gemini CLI" status="Available now" available />
         </ul>

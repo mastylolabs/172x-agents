@@ -35,9 +35,10 @@ export default function Footer() {
 
           <FooterCol title="Getting started">
             <FooterLink to="/install">Command builder</FooterLink>
+            <FooterLink to="/workflows/fast">Fast Lane</FooterLink>
             <FooterLink to="/workflows/dev-loop">Dev Loop</FooterLink>
-            <FooterLink to="/agents/principal-architect">
-              Principal Architect
+            <FooterLink to="/agents/system-architect">
+              System Architect
             </FooterLink>
           </FooterCol>
         </div>
@@ -53,7 +54,7 @@ export default function Footer() {
             </a>
           </p>
           <p className="font-mono text-[12px]">
-            Supported now: Codex · Claude Code · Gemini CLI · Python · Git · GitHub · macOS
+            Supported now: Codex · Antigravity · Claude Code · Gemini CLI · Python · Rust · GitHub · macOS · Windows · Linux
           </p>
         </div>
       </div>
