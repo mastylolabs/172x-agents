@@ -54,8 +54,6 @@ def lines(value: str) -> list[str]:
                 listed.append(" ".join(current_item))
             current_item = [LIST_PREFIX.sub("", line).strip()]
         elif current_item is not None:
-            # CommonMark permits both indented and lazy paragraph continuation lines inside a list
-            # item. A blank line above closes the item so later prose is not absorbed.
             current_item.append(line.strip())
     if current_item is not None:
         listed.append(" ".join(current_item))
@@ -71,10 +69,10 @@ def participant_ids(body: str) -> list[str]:
 
 def agent_routing(body: str) -> tuple[str, str]:
     """Return separate positive and negative routing derived from canonical labels."""
-    value = section(body, "Use when")
+    value = section(body, "Routing")
     match = ROUTING.fullmatch(value)
     if match is None:
-        raise ValueError("agent Use when must contain labeled use and do-not-use routing")
+        raise ValueError("agent Routing must contain labeled use and do-not-use routing")
     return (
         " ".join(match.group("use_when").split()),
         " ".join(match.group("do_not_use_when").split()),
@@ -89,16 +87,17 @@ def agent_entry(agent: LibraryItem, workflows: list[LibraryItem]) -> dict[str, A
         "name": agent.name,
         "domain": agent_domain(agent).casefold(),
         "kind": "Specialist",
+        "modelTier": agent.model_tier,
         "summary": agent.description,
         "useWhen": use_when,
         "doNotUseWhen": do_not_use_when,
-        "badges": ["172X Reviewed", "Evidence required"],
+        "badges": ["172X Reviewed", "Evidence required", f"Tier: {agent.model_tier}"],
         "reviewed": True,
         "reviewedBasis": REVIEWED_BASIS,
         "evidenceRequired": True,
-        "receive": lines(section(agent.body, "Deliverables")),
-        "qualityBar": lines(section(agent.body, "Quality bar")),
-        "evidence": lines(section(agent.body, "Evidence requirements")),
+        "receive": lines(section(agent.body, "Deliverable & handoff")),
+        "qualityBar": lines(section(agent.body, "Method")),
+        "evidence": lines(section(agent.body, "Mission")),
         "boundaries": lines(section(agent.body, "Boundaries")),
         "workflows": [
             workflow.id for workflow in workflows if agent.id in participant_ids(workflow.body)

@@ -12,11 +12,14 @@ export interface Domain {
   description: string
 }
 
+export type ModelTier = 'fast' | 'standard' | 'deep'
+
 export interface Agent {
   slug: string
   name: string
   domain: DomainSlug
   kind: 'Specialist'
+  modelTier: ModelTier
   summary: string // one sentence
   useWhen: string
   doNotUseWhen: string

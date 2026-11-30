@@ -200,7 +200,10 @@ def prerequisite_probes(monkeypatch: pytest.MonkeyPatch) -> Mock:
     return probe
 
 
-@pytest.mark.parametrize(("system", "expected"), (("Windows", "windows"), ("Darwin", "macos")))
+@pytest.mark.parametrize(
+    ("system", "expected"),
+    (("Windows", "windows"), ("Darwin", "macos"), ("Linux", "linux")),
+)
 def test_rust_prerequisites_accept_supported_platforms(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -212,7 +215,11 @@ def test_rust_prerequisites_accept_supported_platforms(
 
     rows = prerequisite_rows(tmp_path, default_profile(language="rust"))
 
-    assert rows[0] == ("Platform", True, f"detected {expected}; macos and windows are supported")
+    assert rows[0] == (
+        "Platform",
+        True,
+        f"detected {expected}; macos, windows, and linux are supported",
+    )
     for command in (
         ("cargo", "fmt", "--version"),
         ("cargo", "clippy", "--version"),
@@ -223,7 +230,7 @@ def test_rust_prerequisites_accept_supported_platforms(
     assert prerequisites_ok(rows)
 
 
-@pytest.mark.parametrize("system", ("Linux", "FreeBSD", ""))
+@pytest.mark.parametrize("system", ("FreeBSD", ""))
 def test_prerequisites_reject_unsupported_platforms(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -281,7 +288,7 @@ def test_platform_capabilities_match_readiness_support() -> None:
     assert platforms == (
         ("platform", "macos", "supported"),
         ("platform", "windows", "supported"),
-        ("platform", "linux", "planned"),
+        ("platform", "linux", "supported"),
     )
 
 

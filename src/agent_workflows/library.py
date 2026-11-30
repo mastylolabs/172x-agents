@@ -1,4 +1,4 @@
-"""Read the deliberately small canonical Markdown library format."""
+"""Read and validate the lean canonical Markdown library format."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ class LibraryItem:
     body: str
     source: str
     relative_path: str = ""
+    model_tier: str = ""
 
 
 @dataclass(frozen=True)
@@ -55,16 +56,17 @@ class EvaluationFixture:
     source: str
 
 
-_KEYS = {"id", "name", "description", "version"}
+_WORKFLOW_KEYS = {"id", "name", "description", "version"}
+_AGENT_KEYS = {"id", "name", "description", "version", "model_tier"}
+_MODEL_TIERS = ("fast", "standard", "deep")
 _ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
-_SCALAR = re.compile(r"([a-z]+):[ ]+(.+)\Z")
+_SCALAR = re.compile(r"([a-z_]+):[ ]+(.+)\Z")
 _SECTION_HEADING = re.compile(r"^## (?P<heading>[^\r\n]+?)\s*$", re.MULTILINE)
 _ROLE_OR_WORKFLOW_LIKE_ID = re.compile(
     r"(?:"
-    r"(?:[a-z0-9]+-)*(?:author|specialist|researcher|designer|architect|"
-    r"engineer|reviewer|feasibility|workflow|loop)"
-    r"|dev"
-    r"|idea-to-[a-z0-9-]+"
+    r"(?:[a-z0-9]+-)*(?:planner|designer|architect|engineer|verifier|auditor|"
+    r"reviewer|specialist|workflow|loop)"
+    r"|fast|dev|product"
     r")\Z"
 )
 _INTERNAL_PATH = re.compile(
@@ -75,15 +77,9 @@ _INTERNAL_PATH = re.compile(
 _AGENT_SECTIONS = (
     "Domain",
     "Mission",
-    "Use when",
-    "Inputs",
-    "Process",
-    "Decision rules",
-    "Deliverables",
-    "Deliverable format",
-    "Quality bar",
-    "Evidence requirements",
-    "Handoff contract",
+    "Routing",
+    "Method",
+    "Deliverable & handoff",
     "Boundaries",
 )
 _WORKFLOW_SECTIONS = (
@@ -119,16 +115,24 @@ _EVALUATION_CASE_KEYS = {
     "handoff_expectations",
 }
 _REQUIRED_SUPPORT_FILES = (
-    "references/common/evidence-and-uncertainty.md",
-    "references/common/handoff-envelope.md",
-    "assets/quality/qa-report-template.md",
-    "assets/quality/review-report-template.md",
+    "references/common/evidence-and-handoff.md",
+    "references/common/resource-and-workspace-policy.md",
+    "references/common/model-routing.md",
+    "assets/brief-template.md",
+    "assets/design-architecture-template.md",
+    "assets/verification-report-template.md",
+    "assets/custom-workflow-template.md",
     "evaluations/v1/README.md",
     "evaluations/v1/rubric.md",
 )
 
+# Measurable context-efficiency ceilings enforced deterministically by validate_library().
+MAX_AGENT_CORE_BYTES = 2_560
+MAX_AGENT_CLOSURE_BYTES = 12_288
+MAX_OPERATIONAL_LIBRARY_BYTES = 102_400
 
-def parse_markdown(source: TextFile | Path) -> LibraryItem:
+
+def parse_markdown(source: TextFile | Path, *, kind: str | None = None) -> LibraryItem:
     """Parse one canonical document without attempting general YAML support."""
     path = str(source)
     lines = source.read_text(encoding="utf-8").splitlines(keepends=True)
@@ -139,13 +143,20 @@ def parse_markdown(source: TextFile | Path) -> LibraryItem:
     except StopIteration as error:
         raise LibraryError(f"{path}: frontmatter closing --- is missing") from error
 
+    allowed_keys = (
+        _AGENT_KEYS
+        if kind == "agents"
+        else _WORKFLOW_KEYS
+        if kind == "workflows"
+        else _AGENT_KEYS | _WORKFLOW_KEYS
+    )
     values: dict[str, str] = {}
     for line in lines[1:closing]:
         match = _SCALAR.fullmatch(line.rstrip("\r\n"))
         if not match:
             raise LibraryError(f"{path}: frontmatter values must be single-line scalars")
         key, value = match.groups()
-        if key not in _KEYS:
+        if key not in allowed_keys:
             raise LibraryError(f"{path}: unsupported frontmatter key {key!r}")
         if key in values:
             raise LibraryError(f"{path}: duplicate frontmatter key {key!r}")
@@ -157,17 +168,20 @@ def parse_markdown(source: TextFile | Path) -> LibraryItem:
             raise LibraryError(f"{path}: invalid scalar value for {key!r}")
         values[key] = value
 
-    if set(values) != _KEYS:
-        missing = ", ".join(sorted(_KEYS - set(values)))
-        unexpected = ", ".join(sorted(set(values) - _KEYS))
+    expected_keys = _AGENT_KEYS if kind == "agents" or "model_tier" in values else _WORKFLOW_KEYS
+    if set(values) != expected_keys:
+        missing = ", ".join(sorted(expected_keys - set(values)))
+        unexpected = ", ".join(sorted(set(values) - expected_keys))
         detail = f"missing {missing}" if missing else f"unexpected {unexpected}"
-        raise LibraryError(
-            f"{path}: frontmatter must contain exactly id, name, description, version ({detail})"
-        )
+        keys_label = ", ".join(sorted(expected_keys))
+        raise LibraryError(f"{path}: frontmatter must contain exactly {keys_label} ({detail})")
     if not _ID.fullmatch(values["id"]):
         raise LibraryError(f"{path}: invalid id {values['id']!r}")
     if not values["version"].isdigit() or int(values["version"]) < 1:
         raise LibraryError(f"{path}: version must be a positive integer")
+    model_tier = values.get("model_tier", "")
+    if model_tier and model_tier not in _MODEL_TIERS:
+        raise LibraryError(f"{path}: model_tier must be one of: {', '.join(_MODEL_TIERS)}")
 
     return LibraryItem(
         id=values["id"],
@@ -176,6 +190,7 @@ def parse_markdown(source: TextFile | Path) -> LibraryItem:
         version=int(values["version"]),
         body="".join(lines[closing + 1 :]),
         source=path,
+        model_tier=model_tier,
     )
 
 
@@ -191,7 +206,7 @@ def load_library(kind: str) -> list[LibraryItem]:
     items = [
         replace(item, relative_path=relative.as_posix())
         for relative, file in _markdown_files(root)
-        for item in [parse_markdown(file)]
+        for item in [parse_markdown(file, kind=kind)]
     ]
     items.sort(key=lambda item: item.id)
     ids = [item.id for item in items]
@@ -234,7 +249,7 @@ def load_project_workflows(target: Path) -> list[LibraryItem]:
         replace(item, relative_path=(Path("custom") / source.relative_to(directory)).as_posix())
         for source in sorted(directory.rglob("*.md"))
         if source.is_file() and not source.is_symlink()
-        for item in [parse_markdown(source)]
+        for item in [parse_markdown(source, kind="workflows")]
     ]
     return _unique_items("project workflows", items)
 
@@ -276,8 +291,62 @@ def _required_sections(item: LibraryItem, sections: tuple[str, ...]) -> None:
         )
 
 
+def _agent_closure_bytes(agent: LibraryItem) -> int:
+    """Return total bytes of all references/assets transitively named by one agent."""
+    pending = list(dict.fromkeys(_INTERNAL_PATH.findall(agent.body)))
+    visited: set[str] = set()
+    total = 0
+    while pending:
+        relative = pending.pop(0)
+        if relative in visited:
+            continue
+        visited.add(relative)
+        resource = _library_resource(relative)
+        if not resource.is_file():
+            continue
+        raw = resource.read_bytes()
+        total += len(raw)
+        pending.extend(
+            path for path in _INTERNAL_PATH.findall(raw.decode("utf-8")) if path not in visited
+        )
+    return total
+
+
+def operational_library_bytes() -> int:
+    """Return total byte size of all operational library files (excluding evaluations)."""
+    total = 0
+    for kind in ("agents", "workflows", "references", "assets", "codex", "hosts", "profiles"):
+        root = _library_resource(kind)
+        if not root.is_dir():
+            continue
+        for _, resource_file in _resource_files(root):
+            total += len(resource_file.read_bytes())
+    return total
+
+
+def _validate_context_budgets(agents: list[LibraryItem]) -> None:
+    """Enforce hard byte caps preventing prompt bloat and transitive closure blowup."""
+    for agent in agents:
+        core_bytes = len(_library_resource(f"agents/{agent.relative_path}").read_bytes())
+        if core_bytes > MAX_AGENT_CORE_BYTES:
+            raise LibraryError(
+                f"{agent.source}: core size {core_bytes}B exceeds cap {MAX_AGENT_CORE_BYTES}B"
+            )
+        closure_bytes = _agent_closure_bytes(agent)
+        if closure_bytes > MAX_AGENT_CLOSURE_BYTES:
+            raise LibraryError(
+                f"{agent.source}: support closure {closure_bytes}B exceeds cap "
+                f"{MAX_AGENT_CLOSURE_BYTES}B"
+            )
+    total_bytes = operational_library_bytes()
+    if total_bytes > MAX_OPERATIONAL_LIBRARY_BYTES:
+        raise LibraryError(
+            f"library: operational size {total_bytes}B exceeds cap {MAX_OPERATIONAL_LIBRARY_BYTES}B"
+        )
+
+
 def validate_library() -> tuple[list[LibraryItem], list[LibraryItem]]:
-    """Validate all canonical content relationships without interpreting workflows."""
+    """Validate all canonical content relationships and context budgets."""
     agents = load_library("agents")
     workflows = load_library("workflows")
     for agent in agents:
@@ -288,6 +357,7 @@ def validate_library() -> tuple[list[LibraryItem], list[LibraryItem]]:
     _validate_handoff_recipients(agents, workflows)
     _validate_required_support_files()
     _validate_internal_paths(agents, workflows)
+    _validate_context_budgets(agents)
     validate_evaluations(agents)
     return agents, workflows
 
@@ -324,7 +394,7 @@ def _validate_handoff_recipients(agents: list[LibraryItem], workflows: list[Libr
     known_workflows = {workflow.id for workflow in workflows}
     known_recipients = known_agents | known_workflows | {"human", "user"}
     for agent in agents:
-        handoff = _section_text(agent.body, "Handoff contract")
+        handoff = _section_text(agent.body, "Deliverable & handoff")
         referenced = set(re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)*)`", handoff))
         recipient_like = {
             value for value in referenced if _ROLE_OR_WORKFLOW_LIKE_ID.fullmatch(value)
@@ -333,11 +403,11 @@ def _validate_handoff_recipients(agents: list[LibraryItem], workflows: list[Libr
         if unknown:
             raise LibraryError(f"{agent.source}: unknown handoff recipients: {', '.join(unknown)}")
         has_named_recipient = bool(referenced & known_recipients) or bool(
-            re.search(r"\b(?:human|user)\b", handoff, re.IGNORECASE)
+            re.search(r"\b(?:human|user|owner)\b", handoff, re.IGNORECASE)
         )
         if not has_named_recipient:
             raise LibraryError(
-                f"{agent.source}: handoff contract must name a receiving agent or human"
+                f"{agent.source}: deliverable & handoff must name a receiving agent or human"
             )
 
 

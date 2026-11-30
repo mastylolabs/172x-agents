@@ -11,111 +11,51 @@ local checkout.
 ## Install Forge once
 
 ```text
-agents install <codex|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
+agents install <codex|antigravity|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
+agents install portable [--target PATH] [--only CAPABILITY_ID]... [--dry-run] [--force]
 ```
 
-This is a personal, global installation. It writes only Forge-managed skills beneath the current
-selected host home (`~/.codex`, `~/.claude`, or `~/.gemini`, under `skills/172x-*`). It does not select a language, prompt for gates,
-write project files, edit host settings, install a host, or authenticate a host.
+Global installation writes only Forge-managed skills (and native `.claude/agents/172x-*.md` tiered subagents for Claude Code) using portable relative links (`../172x-agents/...`). `agents install portable` writes a cross-host `.agents/skills/172x-*` bundle inside a workspace.
 
-Use repeatable `--only` values for a focused installation:
+## Resource budgets & gate-digest reuse
 
-```bash
-agents install codex --only principal-architect
-agents install codex --only principal-infrastructure-architect
-agents install codex --only threat-modeling-specialist
-agents install codex --only operational-readiness-reviewer
-agents install codex --only principal-architect --only principal-engineer
-agents install codex --only dev-loop
+```text
+agents resources check [--target PATH] [--min-free-gb 50] [--max-product-gb 25] [--max-worktrees 2]
+agents resources env [--language rust|python] [--shell posix|powershell] [--shared-root PATH]
+agents resources gate-digest [--target PATH]
 ```
 
-Omit `--only` to install the complete official library. A selected workflow includes its declared
-specialists; a selected specialist includes required shared material. `--force` can replace only
-conflicting 172X-managed global skill files. Changing selections removes stale canonical files that
-still match bundled bytes, preserves unknown files, and treats a modified stale file as a conflict
-unless `--force` explicitly authorizes removal.
-
-Global installation ships native skills for the selected host. Claude Code and Gemini CLI receive
-`SKILL.md` wrappers without Codex picker metadata. See [host integrations](HOST_INTEGRATIONS.md)
-for environment overrides, discovery, and delegation requirements. It does not write a guessed global custom-agent TOML
-location; support for that Codex projection must be verified before it is implemented.
+`resources check` is read-only and exits non-zero when free disk headroom, active/prunable/temp worktree counts, or local build footprint exceed configured ceilings. `resources env` prints copy-pasteable shared-cache and compact debug-info settings. `resources gate-digest` hashes the Git tree state and active gate commands so independent verifiers can reuse verified clean gate passes on unchanged trees.
 
 ## Refresh a local development checkout
 
 ```text
-agents refresh [--host codex|claude|gemini] [--source PATH] [--dry-run]
+agents refresh [--host codex|antigravity|claude|gemini] [--source PATH] [--dry-run]
 ```
 
-Run this from a local `172x-agents` checkout after changing its source. The command validates the
-checkout, refreshes the user-level editable CLI with `uv tool install --editable ... --force`, and
-then uses that exact newly installed executable in a fresh process to refresh all managed host
-skills in the selected host home (default: Codex). `--source` can identify a checkout when the current
-directory is elsewhere; `--dry-run` performs no writes. It never changes the project tree,
-dependencies, external development tools, or credentials. If the installed CLI predates `refresh`,
-bootstrap it once from the checkout with `uv tool install --editable . --force`.
+Reinstalls the editable `172x-agents` `uv` tool from a validated checkout and updates the selected host's global skills. When invoked from the active `uv`-installed `agents` executable, it hands off the reinstall to a detached external Python worker after process exit so Windows and POSIX file locks are released first; failed refreshes automatically restore the previously backed-up tool environment and shims.
 
 ## Uninstall Forge
 
 ```text
-agents uninstall <codex|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
+agents uninstall <codex|antigravity|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
 ```
-
-This removes only exact Forge-managed global skill directories beneath the selected host home. It
-never removes project files, `.172x/` state, external tools, or unrelated host skills. Omit
-`--only` to remove the complete Forge installation; use it to remove one direct capability:
-
-```bash
-agents uninstall codex
-agents uninstall codex --only principal-architect
-agents uninstall codex --dry-run
-```
-
-The command refuses a modified or unsafe Forge skill directory unless `--force` explicitly
-confirms that removing that exact namespaced directory is intended.
 
 ## Activate a local quality contract
 
 ```text
-agents activate [python|rust] [--host codex|claude|gemini] [--path RELATIVE_PATH] [--gate TOOL]... [--dry-run] [--force]
+agents activate [python|rust] [--host codex|antigravity|claude|gemini] [--path RELATIVE_PATH] [--gate TOOL]... [--dry-run] [--force]
 ```
 
-Activation records the developer's selected host (default: Codex), expected language, and gate IDs in ignored local state:
-
-```text
-.172x/contexts.toml
-```
-
-When the target is a Git repository, activation adds `.172x/` only to that repository's local
-`.git/info/exclude`; it never edits a committed `.gitignore`.
-
-When `--gate` is omitted, activation asks which supported gates the selected language profile
-expects. It never adds, removes, upgrades, or selects external tools or a package manager. `--path`
-is repository-relative and lets a monorepo record a selected package:
-
-```bash
-agents activate python --path services/api
-```
-
-Python and Rust are activatable today. TypeScript and other languages are planned and are rejected
-rather than appearing to work. Rust defaults to `fmt`, `clippy`, and `test`, each mapped to a fixed
-`cargo` command.
+Records host, language, and gate IDs in locally ignored `.172x/contexts.toml` and initializes `.git/172x/config.toml` without modifying tracked files or installing external tools.
 
 ## Diagnostics
 
 ```text
-agents doctor [--host codex|claude|gemini] [--target PATH]
+agents doctor [--host codex|antigravity|claude|gemini] [--target PATH]
 ```
 
-`doctor` is read-only. It validates the bundled library, the selected host's global Forge skills and executable availability,
-local activation, selected gate availability, and relevant Git/provider prerequisites. It reports
-missing gates with evidence and guidance; it does not install anything. The host defaults to the
-local activation host, or Codex when activation is absent. `--host` overrides this diagnostic
-selection without changing activation. An active workflow with missing or outdated dependencies
-fails diagnostics even when other installed specialists are current.
-
-The platform prerequisite accepts macOS and Windows. Linux remains planned and unsupported.
-Windows recognition does not certify end-to-end workflow reliability; the host, gate, Git, and
-GitHub CLI probes still apply. `agents capabilities` reports these platform statuses.
+Read-only validation of the canonical library (including hard byte budgets), installed host skills, executable availability (`codex`, `agy`, `claude`, `gemini`), local activation, and gate/Git/GitHub prerequisites across macOS, Windows, and Linux.
 
 ## Library and workflows
 

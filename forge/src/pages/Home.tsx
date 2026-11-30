@@ -11,24 +11,24 @@ import { domainIcon, ArrowIcon } from '../components/Icons'
 
 const outcomes = [
   {
-    title: 'Ship a safe change',
-    copy: 'Move a risky change through gates to a protected-merge recommendation.',
+    title: 'Ship a quick Tier-1 fix',
+    copy: 'Land a bugfix, UI polish, or small refactor cleanly with focused verification.',
+    to: '/workflows/fast',
+  },
+  {
+    title: 'Deliver a feature end to end',
+    copy: 'Run a bounded task through gates, independent verification, and guarded merge.',
     to: '/workflows/dev-loop',
   },
   {
-    title: 'Make an architecture decision',
-    copy: 'Get defensible boundaries, contracts, and a recorded rationale.',
-    to: '/agents/principal-architect',
+    title: 'Turn an idea into a product',
+    copy: 'Go from vision and visual prototype through lean architecture to runnable slices.',
+    to: '/workflows/product',
   },
   {
-    title: 'Turn an idea into a build plan',
-    copy: 'Go from a rough idea to a feasible, designed, buildable plan.',
-    to: '/workflows/idea-to-build',
-  },
-  {
-    title: 'Review a risky change',
-    copy: 'Bring in independent QA, review, and security before you merge.',
-    to: '/agents/security-reviewer',
+    title: 'Make an architecture or security call',
+    copy: 'Define defensible boundaries, contracts, and Tier-3 security controls before coding.',
+    to: '/agents/system-architect',
   },
 ]
 
