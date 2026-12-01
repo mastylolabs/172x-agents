@@ -60,6 +60,7 @@ jobs:
         working-directory: forge
         run: |
           npm ci
+          npm test
           npm run build
 
       - name: Verify Forge installer endpoints

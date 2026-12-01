@@ -50,6 +50,10 @@ const steps = [
   },
 ]
 
+const featuredAgents = ['engineer', 'system-architect', 'verifier']
+  .map((slug) => agents.find((agent) => agent.slug === slug))
+  .filter((agent) => agent !== undefined)
+
 export default function Home() {
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
@@ -277,17 +281,19 @@ export default function Home() {
       </section>
 
       {/* Featured agents strip */}
-      <Container className="py-14">
-        <SectionLabel
-          title="Featured specialists"
-          action={{ to: '/agents', label: 'Browse all' }}
-        />
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[agents[5], agents[3], agents[15]].map((a) => (
-            <AgentCard key={a.slug} agent={a} />
-          ))}
-        </div>
-      </Container>
+      {featuredAgents.length > 0 && (
+        <Container className="py-14">
+          <SectionLabel
+            title="Featured specialists"
+            action={{ to: '/agents', label: 'Browse all' }}
+          />
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredAgents.map((agent) => (
+              <AgentCard key={agent.slug} agent={agent} />
+            ))}
+          </div>
+        </Container>
+      )}
 
       {/* Final install CTA */}
       <Container className="pb-20">
