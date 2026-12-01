@@ -8,6 +8,7 @@
     "dev": "npm run catalog && vite --host 0.0.0.0",
     "build": "npm run catalog && vite build",
     "preview": "vite preview",
+    "test": "npm run catalog && node --test tests/home.test.mjs",
     "format": "oxfmt"
   },
   "dependencies": {

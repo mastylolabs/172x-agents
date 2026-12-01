@@ -1,5 +1,10 @@
 # TODO
 
+## Forge homepage hotfix
+
+- [x] Resolve featured specialists by catalog slug and skip unavailable entries.
+- [x] Verify the homepage renders against the generated catalog and links to featured profiles.
+
 ## Current task: bounded M0 Windows portability remediation
 
 - [x] Preserve the existing Windows readiness implementation and its prior QA evidence.

@@ -27,6 +27,8 @@ python ../scripts/generate_forge_catalog.py
 npm run build
 ```
 
+Run `npm test` to verify the homepage renders with the generated specialist catalog.
+
 The app uses React, TypeScript, Tailwind CSS, and static client-side search. It has no accounts,
 database, API, telemetry, or hosted agent execution.
 
