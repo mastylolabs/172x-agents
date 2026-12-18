@@ -1,0 +1,43 @@
+name: Specialist role or workflow proposal
+description: Propose a new lean specialist role or workflow (requires proving no existing role owns the authority).
+title: "proposal: "
+labels:
+  - enhancement
+  - library
+body:
+  - type: markdown
+    attributes:
+      value: |
+        172X Agents enforces strict context-efficiency budgets (`<= 2.5 KB` core, `<= 12 KB` support closure,
+        `<= 100 KB` total library). Before proposing a new role or workflow, confirm an existing specialist
+        in `docs/agents.md` cannot own this work without broadening its authority or weakening independence.
+  - type: textarea
+    id: gap
+    attributes:
+      label: Why cannot an existing role own this?
+      description: Name the closest existing specialists in `docs/agents.md` and explain why extending them blurs authority or independence.
+    validations:
+      required: true
+  - type: textarea
+    id: failure_modes
+    attributes:
+      label: Concrete failure modes prevented
+      description: List 2-3 real coding-agent mistakes this role/workflow catches or prevents with observable evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Explicit boundaries, model_tier, and non-goals
+      description: Proposed `model_tier` (`fast`, `standard`, `deep`), what this role refuses to do, and human/adjacent-role gates.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contract
+    attributes:
+      label: V2 lean-architecture contract acknowledgment
+      options:
+        - label: Fits within V2 hard budgets (`<= 2.5 KB` core, `<= 12 KB` support closure, no runtime or database).
+          required: true
+        - label: Includes a matching 6-category TOML evaluation fixture under `evaluations/v1/cases/` when proposing a role.
+          required: true

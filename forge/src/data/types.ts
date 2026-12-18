@@ -27,6 +27,10 @@ export interface Agent {
   reviewed: boolean
   reviewedBasis: 'editorial-canonical-contract'
   evidenceRequired: boolean
+  coreBytes: number
+  closureBytes: number
+  supportFiles: string[]
+  evalCases: number
   // detail sections
   receive: string[]
   qualityBar: string[]

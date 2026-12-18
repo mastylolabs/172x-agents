@@ -11,7 +11,7 @@ local checkout.
 ## Install Forge once
 
 ```text
-agents install <codex|antigravity|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
+agents install <codex|antigravity|claude|gemini|cursor> [--only CAPABILITY_ID]... [--dry-run] [--force]
 agents install portable [--target PATH] [--only CAPABILITY_ID]... [--dry-run] [--force]
 ```
 
@@ -30,7 +30,7 @@ agents resources gate-digest [--target PATH]
 ## Refresh a local development checkout
 
 ```text
-agents refresh [--host codex|antigravity|claude|gemini] [--source PATH] [--dry-run]
+agents refresh [--host codex|antigravity|claude|gemini|cursor] [--source PATH] [--dry-run]
 ```
 
 Reinstalls the editable `172x-agents` `uv` tool from a validated checkout and updates the selected host's global skills. When invoked from the active `uv`-installed `agents` executable, it hands off the reinstall to a detached external Python worker after process exit so Windows and POSIX file locks are released first; failed refreshes automatically restore the previously backed-up tool environment and shims.
@@ -38,13 +38,13 @@ Reinstalls the editable `172x-agents` `uv` tool from a validated checkout and up
 ## Uninstall Forge
 
 ```text
-agents uninstall <codex|antigravity|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
+agents uninstall <codex|antigravity|claude|gemini|cursor> [--only CAPABILITY_ID]... [--dry-run] [--force]
 ```
 
 ## Activate a local quality contract
 
 ```text
-agents activate [python|rust] [--host codex|antigravity|claude|gemini] [--path RELATIVE_PATH] [--gate TOOL]... [--dry-run] [--force]
+agents activate [python|rust|typescript|go] [--host codex|antigravity|claude|gemini|cursor] [--path RELATIVE_PATH] [--gate TOOL]... [--dry-run] [--force]
 ```
 
 Records host, language, and gate IDs in locally ignored `.172x/contexts.toml` and initializes `.git/172x/config.toml` without modifying tracked files or installing external tools.
@@ -52,26 +52,29 @@ Records host, language, and gate IDs in locally ignored `.172x/contexts.toml` an
 ## Diagnostics
 
 ```text
-agents doctor [--host codex|antigravity|claude|gemini] [--target PATH]
+agents doctor [--host codex|antigravity|claude|gemini|cursor] [--target PATH]
 ```
 
-Read-only validation of the canonical library (including hard byte budgets), installed host skills, executable availability (`codex`, `agy`, `claude`, `gemini`), local activation, and gate/Git/GitHub prerequisites across macOS, Windows, and Linux.
+Read-only validation of the canonical library (including hard byte budgets), installed host skills, executable availability (`codex`, `agy`, `claude`, `gemini`, `agent`), local activation, and gate/Git/GitHub prerequisites across macOS, Windows, and Linux.
 
 ## Library and workflows
 
 ```text
-agents list [--host codex|claude|gemini]
+agents list [--host codex|antigravity|claude|gemini|cursor]
 agents domains
 agents capabilities
 agents providers
 agents workflows [--target PATH]
-agents show WORKFLOW_ID [--target PATH]
-agents [--host codex|claude|gemini] --workflow WORKFLOW_ID [--target PATH] [--no-launch]
+agents show CAPABILITY_ID [--target PATH]
+agents validate [--target PATH]
+agents [--host codex|antigravity|claude|gemini|cursor] --workflow WORKFLOW_ID [--target PATH] [--no-launch]
 ```
 
 `list` reports whether globally installed specialist skills are current. `domains`, `workflows`,
-and `show` read the bundled Markdown catalog; the latter two also recognize validated local
-workflow Markdown at `.172x/workflows/` when a target is supplied.
+and `show` read the bundled Markdown catalog; `show` inspects any bundled specialist, bundled
+workflow, or validated local workflow at `.172x/workflows/` along with its byte budget, support
+files, and evaluation case count. `validate` deterministically verifies the canonical library,
+hard context budgets, and any local `.172x/workflows/` files without running a model.
 
 The bundled `dev` and `dev-loop` workflows accept bounded work that does not require a separate
 frontend, backend, security, operational, product, UX, architecture, infrastructure, or threat-

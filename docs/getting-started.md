@@ -7,6 +7,7 @@ agents install codex        # OpenAI Codex
 agents install antigravity  # Google Antigravity
 agents install claude       # Claude Code (skills + native tiered subagents)
 agents install gemini       # Gemini CLI
+agents install cursor       # Cursor (skills + slash commands)
 ```
 
 Or export a portable `.agents/skills/` bundle into a repository:
@@ -21,7 +22,9 @@ Record expected local language gates without modifying tracked files:
 
 ```bash
 agents activate rust --host antigravity
+# Supported languages: python, rust, typescript, go
 agents doctor
+agents validate
 ```
 
 ## 3. Configure resource budgets & run a risk-tiered workflow

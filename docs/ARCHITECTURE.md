@@ -1,18 +1,18 @@
 # Architecture
 
-172X Agents is a lightweight, platform-agnostic Markdown library and Python CLI—not an agent runtime. Coding hosts (**Codex**, **Antigravity**, **Claude Code**, **Gemini CLI**) execute and delegate work; 172X supplies concise capability contracts, risk-tiered workflows, model-tier guidance, deterministic resource/gate checks, and guarded GitHub PR operations.
+172X Agents is a lightweight, platform-agnostic Markdown library and Python CLI—not an agent runtime. Coding hosts (**Codex**, **Antigravity**, **Claude Code**, **Gemini CLI**, **Cursor**) execute and delegate work; 172X supplies concise capability contracts, risk-tiered workflows, model-tier guidance, deterministic resource/gate checks, and guarded GitHub PR operations.
 
 ## Canonical library (`src/agent_workflows/library/`)
 
 ```text
 library/
-├── agents/{product,design,platform,quality,security}/*.md   (8 roles, <= 2.5 KB each)
+├── agents/{product,design,platform,quality,security}/*.md   (10 roles, <= 2.5 KB each)
 ├── workflows/{fast,dev,dev-loop,product}.md                 (4 risk-tiered workflows)
-├── references/{common,design,platform,quality,security}/*.md (7 focused guides)
-├── assets/*.md                                               (4 compact templates)
+├── references/{common,design,platform,quality,security}/*.md (9 focused guides)
+├── assets/*.md                                               (6 compact templates)
 ├── codex/SKILL.md + agents/openai.yaml
 ├── hosts/requirements.md
-├── profiles/languages/{python,rust}.toml
+├── profiles/languages/{python,rust,typescript,go}.toml
 └── evaluations/v1/{README.md,rubric.md,cases/*.toml}
 ```
 
@@ -34,6 +34,7 @@ All generated `SKILL.md` wrappers use **relative links** (`../172x-agents/refere
 - **Antigravity (`antigravity`):** `~/.gemini/config/skills/172x-*` with native `invoke_subagent(Model=...)` tier mapping.
 - **Claude Code (`claude`):** `~/.claude/skills/172x-*` plus native custom subagents under `~/.claude/agents/172x-<role>.md` with explicit `model: haiku|sonnet|opus` tiering.
 - **Gemini CLI (`gemini`):** `~/.gemini/skills/172x-*`.
+- **Cursor (`cursor`):** `~/.cursor/skills/172x-*`.
 - **Portable workspace (`portable`):** `.agents/skills/172x-*` for cross-host project sharing.
 
 ## Resource management & gate-digest reuse

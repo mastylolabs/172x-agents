@@ -16,13 +16,13 @@ from .library import LibraryError
 
 CONTEXT_PATH = Path(".172x/contexts.toml")
 SUPPORTED_HOST = "codex"
-SUPPORTED_HOSTS = ("codex", "antigravity", "claude", "gemini")
+SUPPORTED_HOSTS = ("codex", "antigravity", "claude", "gemini", "cursor")
 SUPPORTED_LANGUAGE = "python"
-SUPPORTED_LANGUAGES = ("python", "rust")
+SUPPORTED_LANGUAGES = ("python", "rust", "typescript", "go")
 SUPPORTED_SCM = "git"
 SUPPORTED_PROVIDER = "github"
 PLANNED_HOSTS: tuple[str, ...] = ()
-PLANNED_LANGUAGES = ("c++", "java", "c#", "typescript")
+PLANNED_LANGUAGES = ("c++", "java", "c#")
 PLANNED_PROVIDERS = ("gitlab", "bitbucket")
 
 
@@ -95,12 +95,20 @@ def gate_commands(profile: ProjectProfile) -> tuple[tuple[str, ...], ...]:
 def language_runner(target: Path, profile: ProjectProfile) -> tuple[str, ...]:
     """Recognize a project's runner without installing or selecting its package manager."""
     project = target.expanduser().resolve()
-    if profile.language != "python":
+    if profile.language == "python":
+        if (project / "uv.lock").is_file():
+            return ("uv", "run", "--no-sync")
+        if (project / "poetry.lock").is_file():
+            return ("poetry", "run")
         return ()
-    if (project / "uv.lock").is_file():
-        return ("uv", "run", "--no-sync")
-    if (project / "poetry.lock").is_file():
-        return ("poetry", "run")
+    if profile.language == "typescript":
+        if (project / "pnpm-lock.yaml").is_file():
+            return ("pnpm", "exec")
+        if (project / "bun.lock").is_file() or (project / "bun.lockb").is_file():
+            return ("bunx", "--no-install")
+        if (project / "package-lock.json").is_file():
+            return ("npx", "--no-install")
+        return ()
     return ()
 
 
@@ -434,7 +442,7 @@ def prerequisite_rows(target: Path, profile: ProjectProfile) -> tuple[tuple[str,
             f"detected {detected_platform()}; macos, windows, and linux are supported",
         )
     )
-    executable = "agy" if profile.host == "antigravity" else profile.host
+    executable = {"antigravity": "agy", "cursor": "agent"}.get(profile.host, profile.host)
     rows.append(("Host executable", shutil.which(executable) is not None, executable))
     for tool, command in zip(
         profile.gate_tools, gate_probe_commands(project, profile), strict=True

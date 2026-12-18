@@ -1,13 +1,13 @@
 # 172X Agents
 
-Lightweight, platform-agnostic AI-agent workflows for **OpenAI Codex**, **Google Antigravity**, **Claude Code**, and **Gemini CLI**.
+Lightweight, platform-agnostic AI-agent workflows for **OpenAI Codex**, **Google Antigravity**, **Claude Code**, **Gemini CLI**, and **Cursor**.
 
-172X Agents ships **8 concise capability roles**, **4 risk-tiered workflows**, **model/reasoning tiering**, and **deterministic resource/gate checks** in a sub-60 KB Markdown library—with zero bespoke agent runtime, database, or daemon.
+172X Agents ships **10 concise capability roles**, **4 risk-tiered workflows**, **model/reasoning tiering**, and **deterministic resource/gate checks** in a sub-65 KB Markdown library—with zero bespoke agent runtime, database, or daemon.
 
 ## Start small
 
 ```bash
-agents install antigravity   # or codex | claude | gemini | portable
+agents install antigravity   # or codex | claude | gemini | cursor | portable
 agents activate rust --host antigravity
 agents resources check
 agents --host antigravity --workflow dev
