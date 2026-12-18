@@ -24,6 +24,7 @@ export default function InstallCard({ agent }: { agent: Agent }) {
           <option value="antigravity">Antigravity</option>
           <option value="claude">Claude Code</option>
           <option value="gemini">Gemini CLI</option>
+          <option value="cursor">Cursor</option>
         </select>
       </label>
       <div className="mt-4">
@@ -39,7 +40,25 @@ export default function InstallCard({ agent }: { agent: Agent }) {
           <AvailabilityRow name="Antigravity" status="Available now" available />
           <AvailabilityRow name="Claude Code" status="Available now" available />
           <AvailabilityRow name="Gemini CLI" status="Available now" available />
+          <AvailabilityRow name="Cursor" status="Available now" available />
         </ul>
+      </div>
+
+      <div className="mt-5 border-t border-border pt-4">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          Context budget footprint
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <span className="rounded-md border border-border bg-muted/70 px-2 py-1 font-mono text-[12px] text-foreground/80">
+            {(agent.coreBytes / 1024).toFixed(1)} KB core
+          </span>
+          <span className="rounded-md border border-border bg-muted/70 px-2 py-1 font-mono text-[12px] text-foreground/80">
+            {(agent.closureBytes / 1024).toFixed(1)} KB closure
+          </span>
+          <span className="rounded-md border border-border bg-muted/70 px-2 py-1 font-mono text-[12px] text-foreground/80">
+            {agent.evalCases} eval cases
+          </span>
+        </div>
       </div>
 
       <div className="mt-5 border-t border-border pt-4">

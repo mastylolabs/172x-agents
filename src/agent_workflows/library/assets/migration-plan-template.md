@@ -1,0 +1,29 @@
+# Database Migration Plan — <Change>
+
+- **Status:** `SAFE_TO_IMPLEMENT` | `REVISE` | `BLOCKED`
+- **Engine & version:** <e.g., PostgreSQL 16.4>
+- **Scope & topology:** <Tables/indexes, measured/estimated rows, rolling vs. offline>
+
+## Phased rollout & lock bounds
+| Phase | Operation / DDL | Lock / rewrite risk | Timeouts | Mixed-version safe? |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 · Expand | ... | ... | ... | Yes |
+| 2 · Backfill | ... | ... | ... | Yes |
+| 3 · Verify | ... | ... | ... | Yes |
+| 4 · Contract | ... *(human gate)* | ... | ... | After soak |
+
+## Invariant & query-plan checks
+- Invariant SQL / pass condition: ...
+- `EXPLAIN` check & observed/pending status: ...
+
+## Recovery & reversibility
+- Reversibility class (`lossless reversible` | `forward-repair` | `destructive / PITR`): ...
+- Abort procedure on lock timeout / invalid index / backfill fault: ...
+
+## Handoff
+- Receiver & action: ...
+- Artifact: ...
+- Criteria: ...
+- Evidence: ...
+- Open decisions & risks: ...
+- External actions: none performed

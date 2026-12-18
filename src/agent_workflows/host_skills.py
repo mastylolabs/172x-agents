@@ -22,6 +22,7 @@ _HOST_LABELS = {
     "antigravity": "Antigravity",
     "claude": "Claude Code",
     "gemini": "Gemini CLI",
+    "cursor": "Cursor",
 }
 _CLAUDE_MODELS = {"fast": "haiku", "standard": "sonnet", "deep": "opus"}
 
@@ -81,7 +82,7 @@ def host_name(host: str) -> str:
 def host_executable(host: str) -> str:
     """Return the local CLI executable name for a supported host."""
     host_name(host)
-    return "agy" if host == "antigravity" else host
+    return {"antigravity": "agy", "cursor": "agent"}.get(host, host)
 
 
 def default_host_home(host: str = "codex") -> Path:
@@ -96,7 +97,11 @@ def default_host_home(host: str = "codex") -> Path:
         )
     if host == "gemini":
         return Path(os.environ.get("GEMINI_CLI_HOME") or Path.home()).expanduser() / ".gemini"
-    variable = "CODEX_HOME" if host == "codex" else "CLAUDE_CONFIG_DIR"
+    variable = {
+        "codex": "CODEX_HOME",
+        "claude": "CLAUDE_CONFIG_DIR",
+        "cursor": "CURSOR_CONFIG_DIR",
+    }[host]
     return Path(os.environ.get(variable) or Path.home() / f".{host}").expanduser()
 
 
@@ -247,6 +252,12 @@ def _transitive_support_files(items: list[LibraryItem], destination: Path) -> di
         pending.extend(discovered)
         pending.sort(key=lambda path: path.as_posix())
     return files
+
+
+def item_support_paths(item: LibraryItem) -> tuple[str, ...]:
+    """Return sorted transitive conditional reference/asset paths for one canonical item."""
+    files = _transitive_support_files([item], Path())
+    return tuple(sorted(path.as_posix() for path in files))
 
 
 def _workflow_agent_ids(workflow: LibraryItem) -> set[str]:
@@ -758,7 +769,7 @@ def launch_host(
     if host == "codex":
         prompt = f"$172x-{workflow_id}. Ask me for the task or idea if it is not already clear."
         prompt_args = [prompt]
-    elif host == "claude":
+    elif host in {"claude", "cursor"}:
         prompt_args = [f"/172x-{workflow_id}"]
     elif host == "antigravity":
         prompt = (

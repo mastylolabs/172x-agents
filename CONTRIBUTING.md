@@ -54,8 +54,8 @@ When adding or changing an agent:
    approval/deployment claims.
 8. Increment the scalar agent `version` for a material contract change and update the matching
    `evaluations/v1/cases/<agent-id>.toml` `agent_version`. Keep all six scenario categories complete.
-9. Run deterministic validation and regenerate Forge only through
-   `scripts/generate_forge_catalog.py` or `npm run catalog`.
+9. Run deterministic validation (`agents validate` and `uv run pytest`) and regenerate Forge only
+   through `scripts/generate_forge_catalog.py` or `npm run catalog`.
 
 The shared rubric and manual protocol live in `src/agent_workflows/library/evaluations/v1/`.
 Repository tests verify structure, paths, versions, fixture coverage, and catalog projection; they

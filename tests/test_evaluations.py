@@ -29,7 +29,7 @@ def test_every_agent_has_one_complete_v1_evaluation_fixture() -> None:
     expected_case_count = len(agents) * len(EXPECTED_CATEGORIES)
 
     assert [fixture.agent_id for fixture in fixtures] == [agent.id for agent in agents]
-    assert len(fixtures) == len(agents) == 8
+    assert len(fixtures) == len(agents) == 10
     assert sum(len(fixture.cases) for fixture in fixtures) == expected_case_count
     assert len({case.id for fixture in fixtures for case in fixture.cases}) == expected_case_count
     for fixture in fixtures:
@@ -99,6 +99,6 @@ def test_unknown_role_or_workflow_ids_are_rejected(bad_id: str) -> None:
 
 def test_evaluation_support_is_packaged_and_loads_cleanly() -> None:
     fixtures = load_evaluation_fixtures()
-    assert len(fixtures) == 8
+    assert len(fixtures) == 10
     assert library._library_resource("evaluations/v1/README.md").is_file()
     assert library._library_resource("evaluations/v1/rubric.md").is_file()

@@ -22,7 +22,7 @@ def test_bundled_library_validates_and_enforces_lean_budgets() -> None:
     agents, workflows = validate_library()
 
     assert [agent.id for agent in agents] == sorted(agent.id for agent in agents)
-    assert len(agents) == 8
+    assert len(agents) == 10
     assert {workflow.id for workflow in workflows} == {"fast", "dev", "dev-loop", "product"}
     assert operational_library_bytes() <= MAX_OPERATIONAL_LIBRARY_BYTES
 
@@ -39,10 +39,15 @@ def test_domains_cover_every_canonical_role_once() -> None:
     assert list(grouped) == ["Product", "Design", "Platform", "Quality", "Security"]
     assert [agent.id for agent in grouped["Product"]] == ["brief-planner"]
     assert [agent.id for agent in grouped["Design"]] == ["product-designer"]
-    assert [agent.id for agent in grouped["Platform"]] == ["engineer", "system-architect"]
+    assert [agent.id for agent in grouped["Platform"]] == [
+        "database-migration-specialist",
+        "engineer",
+        "system-architect",
+    ]
     assert [agent.id for agent in grouped["Quality"]] == [
         "codebase-auditor",
         "operations-reviewer",
+        "root-cause-debugger",
         "verifier",
     ]
     assert [agent.id for agent in grouped["Security"]] == ["security-specialist"]
@@ -56,9 +61,11 @@ def test_model_tier_distribution_routes_mechanical_and_deep_roles_distinctly() -
     assert agents["product-designer"].model_tier == "standard"
     assert agents["verifier"].model_tier == "standard"
     assert agents["operations-reviewer"].model_tier == "standard"
+    assert agents["root-cause-debugger"].model_tier == "standard"
     assert agents["system-architect"].model_tier == "deep"
     assert agents["security-specialist"].model_tier == "deep"
     assert agents["codebase-auditor"].model_tier == "deep"
+    assert agents["database-migration-specialist"].model_tier == "deep"
 
 
 def test_workflows_enforce_risk_tiering_resource_policy_and_owner_acceptance() -> None:

@@ -35,7 +35,7 @@ def test_global_install_is_idempotent_and_leaves_project_files_alone(tmp_path: P
     assert all(action == "UNCHANGED" for action, _, _ in second)
     assert unrelated.read_text(encoding="utf-8") == "model = 'example'\n"
     assert integration_current(home)
-    assert len(installed_capability_ids(home)) == 12
+    assert len(installed_capability_ids(home)) == 14
     assert all((home / relative).is_file() for relative in managed_files())
     assert (home / "skills/172x-system-architect/SKILL.md").is_file()
     assert "../172x-agents/references/agents/platform/system-architect.md" in (

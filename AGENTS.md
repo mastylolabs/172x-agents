@@ -1,10 +1,10 @@
 # Repository instructions for 172X Agents
 
-172X Agents (`mastylolabs/172x-agents`) is a lightweight, platform-agnostic Markdown library and Python CLI for AI-agent workflows across **OpenAI Codex**, **Google Antigravity**, **Claude Code**, and **Gemini CLI**.
+172X Agents (`mastylolabs/172x-agents`) is a lightweight, platform-agnostic Markdown library and Python CLI for AI-agent workflows across **OpenAI Codex**, **Google Antigravity**, **Claude Code**, **Gemini CLI**, and **Cursor**.
 
 ## Architecture & minimalism boundaries
 
-- The host (Codex, Antigravity, Claude Code, Gemini CLI) is the runtime and coordinator.
+- The host (Codex, Antigravity, Claude Code, Gemini CLI, Cursor) is the runtime and coordinator.
 - Do **not** add a workflow engine, database, scheduler, daemon, telemetry, MCP server, or model API client.
 - Keep runtime dependencies strictly limited to Typer + Python standard library.
 - Use `shell=False` argument lists for every subprocess call; never interpolate user input into shells or follow symlinks on managed paths.
@@ -23,7 +23,7 @@
 ## Host projections & resources
 
 - Skill wrappers use portable relative links (`../172x-agents/...`) with zero hardcoded `$CODEX_HOME` paths.
-- Supported hosts: `codex` (`~/.codex`), `antigravity` (`~/.gemini/config`), `claude` (`~/.claude` + native `agents/172x-*.md` tiered subagents), `gemini` (`~/.gemini`), plus workspace-portable `.agents/skills/` via `agents install portable`.
+- Supported hosts: `codex` (`~/.codex`), `antigravity` (`~/.gemini/config`), `claude` (`~/.claude` + native `agents/172x-*.md` tiered subagents), `gemini` (`~/.gemini`), `cursor` (`~/.cursor`), plus workspace-portable `.agents/skills/` via `agents install portable`.
 - `agents resources check|env|gate-digest` provides read-only disk/worktree budgets, shared cache env, and tree-SHA gate digests without mutating user files.
 
 ## Quality gate

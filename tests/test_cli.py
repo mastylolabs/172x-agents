@@ -45,13 +45,41 @@ def test_standalone_help_and_completion_generation_work(monkeypatch) -> None:
 def test_workflow_commands_are_deterministic() -> None:
     listed = runner.invoke(create_app(), ["workflows"])
     shown = runner.invoke(create_app(), ["show", "dev"])
+    shown_agent = runner.invoke(create_app(), ["show", "root-cause-debugger"])
     unknown = runner.invoke(create_app(), ["show", "missing"])
 
     assert listed.exit_code == 0
     assert listed.output.index("dev") < listed.output.index("product")
     assert shown.exit_code == 0
     assert "## Purpose" in shown.output
+    assert "Workflow · v" in shown.output
+    assert shown_agent.exit_code == 0
+    assert "Specialist · Domain: Quality · tier: standard" in shown_agent.output
+    assert "6 eval cases" in shown_agent.output
+    assert "Conditional support:" in shown_agent.output
+    assert "## Mission" in shown_agent.output
     assert unknown.exit_code == 2
+
+
+def test_validate_command_checks_bundled_budgets_and_project_workflows(tmp_path: Path) -> None:
+    valid = runner.invoke(create_app(), ["validate", "--target", str(tmp_path)])
+    assert valid.exit_code == 0
+    assert (
+        "10 agents · 4 bundled workflows · 0 project workflows · 60 evaluation cases"
+        in valid.output
+    )
+    assert "/100 KB budget" in valid.output
+
+    _write_project_workflow(tmp_path)
+    with_project = runner.invoke(create_app(), ["validate", "--target", str(tmp_path)])
+    assert with_project.exit_code == 0
+    assert "1 project workflows" in with_project.output
+
+    broken = tmp_path / ".172x/workflows/broken.md"
+    broken.write_text("---\nid: broken\n---\n", encoding="utf-8")
+    invalid = runner.invoke(create_app(), ["validate", "--target", str(tmp_path)])
+    assert invalid.exit_code == 1
+    assert "Error:" in invalid.output
 
 
 def test_project_workflow_is_listable_and_showable_but_not_selectable(

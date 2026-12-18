@@ -41,6 +41,10 @@ def test_forge_catalog_is_derived_from_every_canonical_agent_and_workflow() -> N
         assert agent["reviewed"] is True
         assert agent["reviewedBasis"] == "editorial-canonical-contract"
         assert "172X Reviewed" in agent["badges"]
+        assert 0 < agent["coreBytes"] <= 2_560
+        assert 0 < agent["closureBytes"] <= 12_288
+        assert isinstance(agent["supportFiles"], list)
+        assert agent["evalCases"] == 6
         assert "**Use this agent when:**" not in agent["useWhen"]
         assert "**Do not use this agent when:**" not in agent["doNotUseWhen"]
 

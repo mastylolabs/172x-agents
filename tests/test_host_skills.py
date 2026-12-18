@@ -38,6 +38,7 @@ def isolate_homes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("ANTIGRAVITY_HOME", str(tmp_path / "antigravity"))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
     monkeypatch.setenv("GEMINI_CLI_HOME", str(tmp_path / "gemini-parent"))
+    monkeypatch.setenv("CURSOR_CONFIG_DIR", str(tmp_path / "cursor"))
 
 
 def test_host_native_homes_follow_upstream_environment_semantics(
@@ -48,13 +49,21 @@ def test_host_native_homes_follow_upstream_environment_semantics(
     assert default_host_home("antigravity") == tmp_path / "antigravity"
     assert default_host_home("claude") == tmp_path / "claude"
     assert default_host_home("gemini") == tmp_path / "gemini-parent/.gemini"
-    for variable in ("CODEX_HOME", "ANTIGRAVITY_HOME", "CLAUDE_CONFIG_DIR", "GEMINI_CLI_HOME"):
+    assert default_host_home("cursor") == tmp_path / "cursor"
+    for variable in (
+        "CODEX_HOME",
+        "ANTIGRAVITY_HOME",
+        "CLAUDE_CONFIG_DIR",
+        "GEMINI_CLI_HOME",
+        "CURSOR_CONFIG_DIR",
+    ):
         monkeypatch.delenv(variable)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     assert default_host_home("codex") == tmp_path / ".codex"
     assert default_host_home("antigravity") == tmp_path / ".gemini/config"
     assert default_host_home("claude") == tmp_path / ".claude"
     assert default_host_home("gemini") == tmp_path / ".gemini"
+    assert default_host_home("cursor") == tmp_path / ".cursor"
 
 
 def test_full_projection_preserves_canonical_library_and_uses_portable_relative_links(
@@ -153,7 +162,7 @@ def test_installer_is_dry_run_idempotent_and_isolated(
     unrelated.write_text("unrelated\n", encoding="utf-8")
     install_host(home, host=host)
     assert all(action == "UNCHANGED" for action, _, _ in install_host(home, host=host))
-    assert len(installed_capability_ids(home, host=host)) == 12
+    assert len(installed_capability_ids(home, host=host)) == 14
     assert settings.read_text(encoding="utf-8") == '{"untouched": true}\n'
     assert unrelated.read_text(encoding="utf-8") == "unrelated\n"
     for other in set(SUPPORTED_HOSTS) - {host}:
@@ -271,7 +280,7 @@ def test_launch_uses_native_interactive_prompt_and_literal_options(
     if host == "gemini":
         assert arguments[3] == "--prompt-interactive"
         assert "172x-dev skill" in arguments[4]
-    elif host == "claude":
+    elif host in {"claude", "cursor"}:
         assert arguments[3:] == ["/172x-dev"]
     elif host == "antigravity":
         assert "172x-dev skill" in arguments[3]
@@ -313,7 +322,7 @@ def test_cli_install_activate_select_list_and_uninstall(
     assert not (default_host_home(host) / "skills/172x-engineer").exists()
 
 
-@pytest.mark.parametrize("host", ("antigravity", "claude", "gemini"))
+@pytest.mark.parametrize("host", ("antigravity", "claude", "gemini", "cursor"))
 def test_cli_forwards_options_to_selected_host(
     host: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
