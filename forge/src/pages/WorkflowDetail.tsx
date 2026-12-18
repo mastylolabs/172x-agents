@@ -166,6 +166,7 @@ export default function WorkflowDetail() {
                 <option value="antigravity">Antigravity</option>
                 <option value="claude">Claude Code</option>
                 <option value="gemini">Gemini CLI</option>
+                <option value="cursor">Cursor</option>
               </select>
             </label>
             <div className="mt-4">

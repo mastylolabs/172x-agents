@@ -17,6 +17,7 @@ export const compatibility: SupportGroup[] = [
       { name: 'Antigravity', status: 'supported', note: 'Native global skills, portable .agents/skills, model tiers, and CLI launch' },
       { name: 'Claude Code', status: 'supported', note: 'Native global skills, tiered subagents, and CLI launch' },
       { name: 'Gemini CLI', status: 'supported', note: 'Native skills and CLI launch' },
+      { name: 'Cursor', status: 'supported', note: 'Native global skills, slash commands, and Agent CLI launch' },
     ],
   },
   {
@@ -24,7 +25,8 @@ export const compatibility: SupportGroup[] = [
     items: [
       { name: 'Python', status: 'supported' },
       { name: 'Rust', status: 'supported', note: 'Shared-cache and debug-size resource budgets' },
-      { name: 'TypeScript', status: 'planned' },
+      { name: 'TypeScript', status: 'supported' },
+      { name: 'Go', status: 'supported' },
       { name: 'C++', status: 'planned' },
       { name: 'Java', status: 'planned' },
       { name: 'C#', status: 'planned' },

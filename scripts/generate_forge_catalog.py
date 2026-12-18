@@ -12,9 +12,13 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from agent_workflows.host_skills import item_support_paths
 from agent_workflows.library import (
     LibraryItem,
+    _agent_closure_bytes,
+    _library_resource,
     agent_domain,
+    load_evaluation_fixtures,
     load_library,
     load_workflows,
     validate_library,
@@ -79,9 +83,12 @@ def agent_routing(body: str) -> tuple[str, str]:
     )
 
 
-def agent_entry(agent: LibraryItem, workflows: list[LibraryItem]) -> dict[str, Any]:
+def agent_entry(
+    agent: LibraryItem, workflows: list[LibraryItem], eval_cases: int
+) -> dict[str, Any]:
     """Project one canonical specialist into the Forge catalog schema."""
     use_when, do_not_use_when = agent_routing(agent.body)
+    core_bytes = len(_library_resource(f"agents/{agent.relative_path}").read_bytes())
     return {
         "slug": agent.id,
         "name": agent.name,
@@ -95,6 +102,10 @@ def agent_entry(agent: LibraryItem, workflows: list[LibraryItem]) -> dict[str, A
         "reviewed": True,
         "reviewedBasis": REVIEWED_BASIS,
         "evidenceRequired": True,
+        "coreBytes": core_bytes,
+        "closureBytes": _agent_closure_bytes(agent),
+        "supportFiles": list(item_support_paths(agent)),
+        "evalCases": eval_cases,
         "receive": lines(section(agent.body, "Deliverable & handoff")),
         "qualityBar": lines(section(agent.body, "Method")),
         "evidence": lines(section(agent.body, "Mission")),
@@ -121,9 +132,10 @@ def build_catalog() -> dict[str, Any]:
     validate_library()
     agents = load_library("agents")
     workflows = load_workflows()
+    eval_counts = {fixture.agent_id: len(fixture.cases) for fixture in load_evaluation_fixtures()}
     return {
         "revision": source_revision(),
-        "agents": [agent_entry(agent, workflows) for agent in agents],
+        "agents": [agent_entry(agent, workflows, eval_counts[agent.id]) for agent in agents],
         "workflows": [
             {
                 "slug": workflow.id,

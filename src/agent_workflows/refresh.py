@@ -26,6 +26,7 @@ _HOST_ENV_VARS = {
     "antigravity": "ANTIGRAVITY_HOME",
     "claude": "CLAUDE_CONFIG_DIR",
     "gemini": "GEMINI_CLI_HOME",
+    "cursor": "CURSOR_CONFIG_DIR",
 }
 
 
