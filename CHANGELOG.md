@@ -10,7 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 - Native **Cursor** host integration (`agents install cursor`, `~/.cursor/skills/172x-*`, `/172x-*` slash invocation, and Cursor `agent` CLI launch).
 - **TypeScript** (`tsc`, `eslint`, `vitest` with non-installing `pnpm exec` / `npx --no-install` / `bunx --no-install` runner detection) and **Go** (`go vet`, `go test`) local language activation profiles.
-- Linux CI matrix verification (`ubuntu-latest` alongside `macos-latest`).
+- Fast Linux-only CI (`ubuntu-latest`) for PR verification and PyPI wheel publishing (saving macOS runners strictly for tagged `release.yml` native builds).
 - Two lean V2 specialists (within the 2.5 KB core / 12 KB closure hard budgets) with conditional references, templates, and 6-category evaluation fixtures:
   - `root-cause-debugger` (Quality · `standard`): minimal reproduction and falsifiable hypothesis elimination before code edits.
   - `database-migration-specialist` (Platform · `deep`): expand/contract zero-downtime schema changes, lock/backfill bounds, and reversibility contracts.
