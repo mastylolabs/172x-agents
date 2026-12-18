@@ -179,3 +179,57 @@ def test_gate_commands_and_probes_use_existing_runner_without_installing(tmp_pat
         ("uv", "run", "--no-sync", "pytest", "--version"),
     )
     assert ("language", "rust", "supported") in capability_rows()
+    assert ("language", "typescript", "supported") in capability_rows()
+    assert ("language", "go", "supported") in capability_rows()
+    assert ("platform", "linux", "supported") in capability_rows()
+    assert ("host", "cursor", "supported") in capability_rows()
+
+
+def test_typescript_profile_recognizes_lockfile_runners_without_installing(tmp_path: Path) -> None:
+    profile = default_profile(language="typescript")
+
+    assert profile.gate_tools == ("typecheck", "lint", "test")
+    assert active_gate_commands(tmp_path, profile) == (
+        ("tsc", "--noEmit"),
+        ("eslint", "."),
+        ("vitest", "run"),
+    )
+
+    (tmp_path / "pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n", encoding="utf-8")
+    assert active_gate_commands(tmp_path, profile)[0] == ("pnpm", "exec", "tsc", "--noEmit")
+    assert gate_probe_commands(tmp_path, profile)[0] == ("pnpm", "exec", "tsc", "--version")
+
+    (tmp_path / "pnpm-lock.yaml").unlink()
+    (tmp_path / "package-lock.json").write_text("{}\n", encoding="utf-8")
+    assert active_gate_commands(tmp_path, profile)[0] == ("npx", "--no-install", "tsc", "--noEmit")
+
+    (tmp_path / "package-lock.json").unlink()
+    (tmp_path / "bun.lock").write_text("", encoding="utf-8")
+    assert active_gate_commands(tmp_path, profile)[0] == ("bunx", "--no-install", "tsc", "--noEmit")
+
+
+def test_go_language_profile_is_activatable() -> None:
+    profile = default_profile(language="go")
+
+    assert profile.gate_tools == ("vet", "test")
+    assert active_gate_commands(Path("."), profile) == (
+        ("go", "vet", "./..."),
+        ("go", "test", "./..."),
+    )
+    assert gate_probe_commands(Path("."), profile) == (
+        ("go", "version"),
+        ("go", "version"),
+    )
+
+
+def test_linux_platform_is_accepted_by_doctor_prerequisites(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr("agent_workflows.profiles.detected_platform", lambda: "linux")
+    monkeypatch.setattr("agent_workflows.profiles.shutil.which", lambda _value: "/usr/bin/tool")
+    monkeypatch.setattr(
+        "agent_workflows.profiles._command_output", lambda _target, _args: (True, "ok")
+    )
+
+    rows = prerequisite_rows(tmp_path, default_profile(language="go", gate_tools=("vet",)))
+
+    assert any(label == "Platform" and ok for label, ok, _ in rows)
+    assert prerequisites_ok(rows)

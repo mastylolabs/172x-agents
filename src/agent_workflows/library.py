@@ -62,7 +62,7 @@ _SECTION_HEADING = re.compile(r"^## (?P<heading>[^\r\n]+?)\s*$", re.MULTILINE)
 _ROLE_OR_WORKFLOW_LIKE_ID = re.compile(
     r"(?:"
     r"(?:[a-z0-9]+-)*(?:author|specialist|researcher|designer|architect|"
-    r"engineer|reviewer|feasibility|workflow|loop)"
+    r"engineer|reviewer|debugger|feasibility|workflow|loop)"
     r"|dev"
     r"|idea-to-[a-z0-9-]+"
     r")\Z"

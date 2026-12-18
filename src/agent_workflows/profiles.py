@@ -16,14 +16,21 @@ from .library import LibraryError
 
 CONTEXT_PATH = Path(".172x/contexts.toml")
 SUPPORTED_HOST = "codex"
-SUPPORTED_HOSTS = ("codex", "claude", "gemini")
+SUPPORTED_HOSTS = ("codex", "claude", "gemini", "cursor")
 SUPPORTED_LANGUAGE = "python"
-SUPPORTED_LANGUAGES = ("python", "rust")
+SUPPORTED_LANGUAGES = ("python", "rust", "typescript", "go")
+SUPPORTED_PLATFORMS = ("macos", "linux")
 SUPPORTED_SCM = "git"
 SUPPORTED_PROVIDER = "github"
 PLANNED_HOSTS: tuple[str, ...] = ()
-PLANNED_LANGUAGES = ("c++", "java", "c#", "typescript")
+PLANNED_LANGUAGES = ("c++", "java", "c#")
+PLANNED_PLATFORMS = ("windows",)
 PLANNED_PROVIDERS = ("gitlab", "bitbucket")
+
+
+def host_executable(host: str) -> str:
+    """Return the local CLI executable name for one concrete supported host."""
+    return "agent" if host == "cursor" else host
 
 
 @dataclass(frozen=True)
@@ -95,12 +102,20 @@ def gate_commands(profile: ProjectProfile) -> tuple[tuple[str, ...], ...]:
 def language_runner(target: Path, profile: ProjectProfile) -> tuple[str, ...]:
     """Recognize a project's runner without installing or selecting its package manager."""
     project = target.expanduser().resolve()
-    if profile.language != "python":
+    if profile.language == "python":
+        if (project / "uv.lock").is_file():
+            return ("uv", "run", "--no-sync")
+        if (project / "poetry.lock").is_file():
+            return ("poetry", "run")
         return ()
-    if (project / "uv.lock").is_file():
-        return ("uv", "run", "--no-sync")
-    if (project / "poetry.lock").is_file():
-        return ("poetry", "run")
+    if profile.language == "typescript":
+        if (project / "pnpm-lock.yaml").is_file():
+            return ("pnpm", "exec")
+        if (project / "bun.lock").is_file() or (project / "bun.lockb").is_file():
+            return ("bunx", "--no-install")
+        if (project / "package-lock.json").is_file():
+            return ("npx", "--no-install")
+        return ()
     return ()
 
 
@@ -296,8 +311,8 @@ def _activation_root_and_relative(target: Path) -> tuple[Path, Path]:
         if activation.exists():
             return root, project.relative_to(root)
     raise LibraryError(
-        "172X activation is missing; run 'agents activate rust' for Rust or "
-        "'agents activate python' for Python"
+        "172X activation is missing; run 'agents activate <language>' "
+        f"(supported: {', '.join(SUPPORTED_LANGUAGES)})"
     )
 
 
@@ -309,7 +324,7 @@ def load_profile(target: Path) -> ProjectProfile:
             return context.profile
     raise LibraryError(
         f"no 172X activation context matches {relative.as_posix() or '.'}; run "
-        "'agents activate rust' for Rust or 'agents activate python' for Python"
+        f"'agents activate <language>' (supported: {', '.join(SUPPORTED_LANGUAGES)})"
     )
 
 
@@ -428,14 +443,16 @@ def prerequisite_rows(target: Path, profile: ProjectProfile) -> tuple[tuple[str,
         return (("Target", False, f"not a directory: {target}"),)
     validate_profile(profile)
     rows: list[tuple[str, bool, str]] = []
+    current_platform = detected_platform()
     rows.append(
         (
             "Platform",
-            detected_platform() == "macos",
-            f"detected {detected_platform()}; macos is supported",
+            current_platform in SUPPORTED_PLATFORMS,
+            f"detected {current_platform}; supported: {', '.join(SUPPORTED_PLATFORMS)}",
         )
     )
-    rows.append(("Host executable", shutil.which(profile.host) is not None, profile.host))
+    executable = host_executable(profile.host)
+    rows.append(("Host executable", shutil.which(executable) is not None, executable))
     for tool, command in zip(
         profile.gate_tools, gate_probe_commands(project, profile), strict=True
     ):
@@ -485,7 +502,6 @@ def capability_rows() -> tuple[tuple[str, str, str], ...]:
         ("scm", "git", "supported"),
         ("provider", "github", "supported"),
         *(("provider", value, "planned") for value in PLANNED_PROVIDERS),
-        ("platform", "macos", "supported"),
-        ("platform", "linux", "planned"),
-        ("platform", "windows", "planned"),
+        *(("platform", value, "supported") for value in SUPPORTED_PLATFORMS),
+        *(("platform", value, "planned") for value in PLANNED_PLATFORMS),
     )

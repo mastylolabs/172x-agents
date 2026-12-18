@@ -1,7 +1,7 @@
 # Architecture
 
 172X Agents is a Markdown-first library with a typed provider capability layer, not an agent
-runtime. The selected host (Codex, Claude Code, or Gemini CLI) is the coordinator and executor; the Python package installs global canonical
+runtime. The selected host (Codex, Claude Code, Gemini CLI, or Cursor) is the coordinator and executor; the Python package installs global canonical
 skills, records an optional local quality contract, selects a workflow, performs diagnostics, and
 provides narrow guarded provider operations for `dev-loop`.
 
@@ -16,7 +16,7 @@ src/agent_workflows/library/
 ├── evaluations/v1/{README.md,rubric.md,cases/*.toml}
 ├── codex/SKILL.md
 ├── hosts/requirements.md
-└── profiles/languages/{python,rust}.toml
+└── profiles/languages/{python,rust,typescript,go}.toml
 ```
 
 Bundled agent and workflow Markdown is authoritative. Forge installs the bundled coordinator and
@@ -61,7 +61,7 @@ prompt contracts and handoffs, not an interpreted optional graph.
 
 ## Native host projections
 
-`host_skills.py` contains direct functions for the three concrete hosts, without a host runtime or
+`host_skills.py` contains direct functions for the four concrete hosts, without a host runtime or
 adapter hierarchy. `codex.py` preserves the original import API. Installation, conflict preflight,
 focused dependency closure, stale-file cleanup, and removal share the same implementation.
 Canonical sources and support bytes are identical across hosts; only skill wrappers, catalog
@@ -69,10 +69,11 @@ invocation instructions, and native path expressions vary. Codex alone receives 
 The non-Codex coordinator embeds the bundled `hosts/requirements.md` guidance.
 
 Claude Code uses `~/.claude/skills/172x-*` (`CLAUDE_CONFIG_DIR` overrides `.claude`); Gemini CLI
-uses `~/.gemini/skills/172x-*` (`GEMINI_CLI_HOME` overrides the parent of `.gemini`). No host settings,
+uses `~/.gemini/skills/172x-*` (`GEMINI_CLI_HOME` overrides the parent of `.gemini`); Cursor uses
+`~/.cursor/skills/172x-*` (`CURSOR_CONFIG_DIR` overrides `.cursor`). No host settings,
 credentials, or project instruction files are written. Workflow selection checks every selected
-skill and dependency before writing local state. Launch invokes `codex` or `claude` with a positional
-initial prompt, or `gemini --prompt-interactive` with an activation request.
+skill and dependency before writing local state. Launch invokes `codex`, `claude`, or Cursor's
+`agent` CLI with a positional initial prompt, or `gemini --prompt-interactive` with an activation request.
 
 Native skills do not register custom subagent types. The selected host must provide independent
 native delegation for workflows; an unavailable capability blocks coordination instead of silently
@@ -164,13 +165,15 @@ Activating the selected language also initializes `.git/172x/config.toml` with p
 merge, and reviewer defaults. Both locations are local to the checkout and do not appear in `git
 status`.
 
-The supported hosts are Codex, Claude Code, and Gemini CLI. The activatable languages are Python
-and Rust. Other languages, concrete providers, Linux, and Windows are listed as **planned** by `agents capabilities`; the loader rejects them rather than
-creating empty adapters or pretending an integration works.
+The supported hosts are Codex, Claude Code, Gemini CLI, and Cursor. The activatable languages are
+Python, Rust, TypeScript, and Go. Supported platforms are macOS and Linux. Other languages,
+concrete providers, and Windows are listed as **planned** by `agents capabilities`; the loader
+rejects them rather than creating empty adapters or pretending an integration works.
 
 Gates are selected tool IDs from the language profile. Each maps to a safe argument-list command.
-Python may recognize an existing `uv` or Poetry runner; Rust uses the existing `cargo` executable
-directly. 172X never installs tools, writes dependency files, or chooses a package manager.
+Python recognizes an existing `uv` or Poetry runner; TypeScript recognizes an existing `pnpm exec`,
+`npx --no-install`, or `bunx --no-install` lockfile runner; Rust and Go use existing `cargo` and
+`go` executables directly. 172X never installs tools, writes dependency files, or chooses a package manager.
 Repository-specific gate scripts and arbitrary command configuration are deliberately not part of
 this release.
 

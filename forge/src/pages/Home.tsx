@@ -5,7 +5,7 @@ import SearchBar from '../components/SearchBar'
 import WorkflowCard from '../components/WorkflowCard'
 import AgentCard from '../components/AgentCard'
 import { domains } from '../data/domains'
-import { agents, agentsByDomain } from '../data/agents'
+import { agents, agentBySlug, agentsByDomain } from '../data/agents'
 import { workflows } from '../data/workflows'
 import { domainIcon, ArrowIcon } from '../components/Icons'
 
@@ -283,9 +283,12 @@ export default function Home() {
           action={{ to: '/agents', label: 'Browse all' }}
         />
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[agents[5], agents[3], agents[15]].map((a) => (
-            <AgentCard key={a.slug} agent={a} />
-          ))}
+          {['principal-architect', 'root-cause-debugger', 'database-migration-specialist']
+            .map((slug) => agentBySlug[slug])
+            .filter(Boolean)
+            .map((a) => (
+              <AgentCard key={a.slug} agent={a} />
+            ))}
         </div>
       </Container>
 

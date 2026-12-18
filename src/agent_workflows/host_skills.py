@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 from .library import LibraryError, LibraryItem, find_item, load_library
-from .profiles import SUPPORTED_HOSTS, ensure_activation_is_locally_ignored
+from .profiles import SUPPORTED_HOSTS, ensure_activation_is_locally_ignored, host_executable
 
 Action = Literal["CREATE", "UNCHANGED", "CONFLICT", "REPLACE", "DELETE"]
 
@@ -22,7 +22,12 @@ def host_name(host: str) -> str:
     """Validate one concrete supported host and return its display name."""
     if host not in SUPPORTED_HOSTS:
         raise LibraryError(f"unsupported host: {host}; supported: {', '.join(SUPPORTED_HOSTS)}")
-    return {"codex": "Codex", "claude": "Claude Code", "gemini": "Gemini CLI"}[host]
+    return {
+        "codex": "Codex",
+        "claude": "Claude Code",
+        "gemini": "Gemini CLI",
+        "cursor": "Cursor",
+    }[host]
 
 
 def default_host_home(host: str = "codex") -> Path:
@@ -30,7 +35,11 @@ def default_host_home(host: str = "codex") -> Path:
     host_name(host)
     if host == "gemini":
         return Path(os.environ.get("GEMINI_CLI_HOME") or Path.home()).expanduser() / ".gemini"
-    variable = "CODEX_HOME" if host == "codex" else "CLAUDE_CONFIG_DIR"
+    variable = {
+        "codex": "CODEX_HOME",
+        "claude": "CLAUDE_CONFIG_DIR",
+        "cursor": "CURSOR_CONFIG_DIR",
+    }[host]
     return Path(os.environ.get(variable) or Path.home() / f".{host}").expanduser()
 
 
@@ -39,11 +48,11 @@ def _project_skill(contents: bytes, host: str) -> bytes:
     host_name(host)
     if host == "codex":
         return contents
-    root = (
-        "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-        if host == "claude"
-        else "${GEMINI_CLI_HOME:-$HOME}/.gemini"
-    )
+    root = {
+        "claude": "${CLAUDE_CONFIG_DIR:-$HOME/.claude}",
+        "gemini": "${GEMINI_CLI_HOME:-$HOME}/.gemini",
+        "cursor": "${CURSOR_CONFIG_DIR:-$HOME/.cursor}",
+    }[host]
     return (
         contents.decode()
         .replace("$CODEX_HOME", root)
@@ -57,7 +66,7 @@ def _coordinator_skill(host: str) -> bytes:
     contents = _resource_bytes(("codex", "SKILL.md"))
     if host == "codex":
         return contents
-    invocation = "/172x-agents" if host == "claude" else "Use the 172x-agents skill to"
+    invocation = "/172x-agents" if host in {"claude", "cursor"} else "Use the 172x-agents skill to"
     text = contents.decode().replace("name: 172x\n", "name: 172x-agents\n")
     text = text.replace("specialist Codex agents", f"specialist {host_name(host)} agents")
     text = text.replace("$172x", invocation)
@@ -68,7 +77,7 @@ def _coordinator_skill(host: str) -> bytes:
     text = text.replace(
         "use `/skills` and choose a dedicated `172X · …` workflow or specialist skill instead.",
         "invoke `/172x-<capability-id>` instead."
-        if host == "claude"
+        if host in {"claude", "cursor"}
         else "ask Gemini to activate the dedicated `172x-<capability-id>` skill instead.",
     )
     requirements = _resource_bytes(("hosts", "requirements.md")).decode()
@@ -209,6 +218,12 @@ def _transitive_support_files(items: list[LibraryItem], destination: Path) -> di
         pending.extend(discovered)
         pending.sort(key=lambda path: path.as_posix())
     return files
+
+
+def item_support_paths(item: LibraryItem) -> tuple[str, ...]:
+    """Return sorted transitive conditional reference/asset paths for one canonical item."""
+    files = _transitive_support_files([item], Path())
+    return tuple(sorted(path.as_posix() for path in files))
 
 
 def _workflow_agent_ids(workflow: LibraryItem) -> set[str]:
@@ -667,11 +682,12 @@ def launch_host(
     """Launch a concrete native CLI interactively without executing workflow steps."""
     host_name(host)
     find_item("workflows", workflow_id)
-    if shutil.which(host) is None:
-        raise FileNotFoundError(f"The '{host}' executable was not found on PATH.")
+    executable = host_executable(host)
+    if shutil.which(executable) is None:
+        raise FileNotFoundError(f"The '{executable}' executable was not found on PATH.")
     if host == "codex":
         prompt = f"$172x-{workflow_id}. Ask me for the task or idea if it is not already clear."
-    elif host == "claude":
+    elif host in {"claude", "cursor"}:
         prompt = f"/172x-{workflow_id}"
     else:
         prompt = (
@@ -679,4 +695,4 @@ def launch_host(
             "Ask me for the task or idea if it is not already clear."
         )
     prompt_args = ["--prompt-interactive", prompt] if host == "gemini" else [prompt]
-    subprocess.run([host, *options, *prompt_args], cwd=target, shell=False, check=False)
+    subprocess.run([executable, *options, *prompt_args], cwd=target, shell=False, check=False)

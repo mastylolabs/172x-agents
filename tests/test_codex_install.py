@@ -34,7 +34,7 @@ def test_global_install_is_idempotent_and_leaves_project_files_alone(tmp_path: P
     assert all(action == "UNCHANGED" for action, _, _ in second)
     assert unrelated.read_text(encoding="utf-8") == "model = 'example'\n"
     assert integration_current(home)
-    assert len(installed_capability_ids(home)) == 24
+    assert len(installed_capability_ids(home)) == 26
     assert all((home / relative).is_file() for relative in managed_files())
     assert not (home / "agents").exists()
     assert (home / "skills/172x-principal-architect/SKILL.md").is_file()
@@ -47,12 +47,16 @@ def test_global_install_is_idempotent_and_leaves_project_files_alone(tmp_path: P
         "references/common/evidence-and-uncertainty.md",
         "references/design/ux-ui-definition-of-done.md",
         "references/platform/change-discipline.md",
+        "references/platform/database-migrations.md",
         "references/quality/review-findings.md",
+        "references/quality/root-cause-investigation.md",
         "references/quality/operational-readiness-review.md",
         "references/security/preimplementation-threat-modeling.md",
         "references/security/threat-modeling.md",
         "assets/design/ux-ui-spec-template.md",
+        "assets/platform/migration-plan-template.md",
         "assets/quality/qa-report-template.md",
+        "assets/quality/root-cause-report-template.md",
         "assets/quality/operational-readiness-report-template.md",
         "assets/security/threat-control-contract-template.md",
         "assets/security/threat-model-template.md",

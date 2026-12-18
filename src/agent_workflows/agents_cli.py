@@ -21,6 +21,7 @@ from .host_skills import (
     host_name,
     install_host,
     installed_capability_ids,
+    item_support_paths,
     launch_host,
     select_workflow,
     uninstall_host,
@@ -28,19 +29,24 @@ from .host_skills import (
 )
 from .library import (
     LibraryError,
+    agent_domain,
     domains,
     find_item,
     find_workflow,
+    load_evaluation_fixtures,
     load_library,
+    load_project_workflows,
     load_workflows,
     validate_library,
 )
 from .profiles import (
     SUPPORTED_HOSTS,
+    SUPPORTED_LANGUAGES,
     ProjectProfile,
     capability_rows,
     default_profile,
     ensure_activation_is_locally_ignored,
+    host_executable,
     language_tools,
     load_profile,
     prerequisite_rows,
@@ -74,6 +80,8 @@ def _workflow_hint(host: str, workflow_id: str, name: str) -> str:
         return f"In Codex, select 172X · {name.removesuffix(' Workflow')} from /skills."
     if host == "claude":
         return f"In Claude Code, invoke /172x-{workflow_id}."
+    if host == "cursor":
+        return f"In Cursor Agent chat, invoke /172x-{workflow_id}."
     return f"In Gemini CLI, ask to activate the 172x-{workflow_id} skill."
 
 
@@ -309,9 +317,12 @@ def _refresh_editable_cli(source: Path) -> Path:
 def _refresh_host_skills(executable: Path, source: Path, home: Path, host: str) -> str:
     """Install skills in a fresh process imported from the newly refreshed checkout."""
     environment = os.environ.copy()
-    variable = {"codex": "CODEX_HOME", "claude": "CLAUDE_CONFIG_DIR", "gemini": "GEMINI_CLI_HOME"}[
-        host
-    ]
+    variable = {
+        "codex": "CODEX_HOME",
+        "claude": "CLAUDE_CONFIG_DIR",
+        "gemini": "GEMINI_CLI_HOME",
+        "cursor": "CURSOR_CONFIG_DIR",
+    }[host]
     environment[variable] = str(home.parent if host == "gemini" else home)
     completed = subprocess.run(
         [str(executable), "install", host, "--force"],
@@ -338,7 +349,9 @@ def refresh(
     host: Annotated[
         str,
         typer.Option(
-            "--host", help="Host: codex, claude, or gemini.", autocompletion=host_completions
+            "--host",
+            help="Host: codex, claude, gemini, or cursor.",
+            autocompletion=host_completions,
         ),
     ] = "codex",
     source: Annotated[
@@ -396,7 +409,7 @@ def install(
     """Install Forge globally once, then activate language contexts per project."""
     if ctx.invoked_subcommand is not None:
         return
-    typer.echo("Run: agents install codex|claude|gemini")
+    typer.echo("Run: agents install codex|claude|gemini|cursor")
 
 
 @app.callback(context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
@@ -405,7 +418,9 @@ def agents(
     host: Annotated[
         str,
         typer.Option(
-            "--host", help="Host: codex, claude, or gemini.", autocompletion=host_completions
+            "--host",
+            help="Host: codex, claude, gemini, or cursor.",
+            autocompletion=host_completions,
         ),
     ] = "codex",
     workflow: Annotated[
@@ -471,6 +486,7 @@ def agents(
 @install_app.command("codex")
 @install_app.command("claude")
 @install_app.command("gemini")
+@install_app.command("cursor")
 def install_host_command(
     ctx: typer.Context,
     dry_run: Annotated[
@@ -506,6 +522,7 @@ def install_host_command(
 @uninstall_app.command("codex")
 @uninstall_app.command("claude")
 @uninstall_app.command("gemini")
+@uninstall_app.command("cursor")
 def uninstall_host_command(
     ctx: typer.Context,
     dry_run: Annotated[
@@ -543,13 +560,18 @@ def activate(
     host: Annotated[
         str,
         typer.Option(
-            "--host", help="Host: codex, claude, or gemini.", autocompletion=host_completions
+            "--host",
+            help="Host: codex, claude, gemini, or cursor.",
+            autocompletion=host_completions,
         ),
     ] = "codex",
     language: Annotated[
         str,
         typer.Argument(
-            help="Language profile for this project path; Python and Rust are supported."
+            help=(
+                "Language profile for this project path; supported: "
+                f"{', '.join(SUPPORTED_LANGUAGES)}."
+            )
         ),
     ] = "python",
     path: Annotated[
@@ -822,7 +844,9 @@ def list_agents(
     host: Annotated[
         str,
         typer.Option(
-            "--host", help="Host: codex, claude, or gemini.", autocompletion=host_completions
+            "--host",
+            help="Host: codex, claude, gemini, or cursor.",
+            autocompletion=host_completions,
         ),
     ] = "codex",
 ) -> None:
@@ -884,29 +908,104 @@ def workflows(
         typer.echo(f"{workflow.id:<22} {workflow.name:<40} {workflow.description}")
 
 
+def capability_id_completions(incomplete: str) -> list[tuple[str, str]]:
+    """Complete bundled workflow and specialist IDs without writes or network calls."""
+    normalized = incomplete.casefold()
+    items = (*load_library("workflows"), *load_library("agents"))
+    return [
+        (item.id, item.description) for item in items if item.id.casefold().startswith(normalized)
+    ]
+
+
 @app.command("show")
 def show(
-    workflow_id: Annotated[
+    capability_id: Annotated[
         str,
         typer.Argument(
-            help="Bundled or project-owned workflow ID.",
-            autocompletion=workflow_id_completions,
+            metavar="CAPABILITY_ID",
+            help="Bundled agent, bundled workflow, or project-owned workflow ID.",
+            autocompletion=capability_id_completions,
         ),
     ],
     target: Annotated[
         Path | None,
         typer.Option(
-            "--target", help="Project whose workflow to show.", file_okay=False, dir_okay=True
+            "--target",
+            help="Project whose custom workflows to include.",
+            file_okay=False,
+            dir_okay=True,
         ),
     ] = None,
 ) -> None:
-    """Show bundled or project-owned workflow Markdown without frontmatter."""
+    """Show a canonical agent or workflow Markdown contract and its support footprint."""
+    project = _target(target)
+    item = None
+    is_agent = False
     try:
-        workflow = find_workflow(_target(target), workflow_id)
+        item = find_workflow(project, capability_id)
+    except LibraryError as workflow_error:
+        if "unknown workflow ID" not in str(workflow_error):
+            _operational_error(str(workflow_error))
+        try:
+            item = find_item("agents", capability_id)
+            is_agent = True
+        except LibraryError as error:
+            available = ", ".join(
+                [
+                    *(wf.id for wf in load_workflows(project)),
+                    *(ag.id for ag in load_library("agents")),
+                ]
+            )
+            raise typer.BadParameter(
+                f"unknown capability ID {capability_id!r}; available: {available}",
+                param_hint="CAPABILITY_ID",
+            ) from error
+    words = len(item.body.split())
+    support = item_support_paths(item)
+    if is_agent:
+        fixture = next(f for f in load_evaluation_fixtures() if f.agent_id == item.id)
+        meta = (
+            f"Specialist · Domain: {agent_domain(item)} · v{item.version} · "
+            f"~{words} words · {len(support)} conditional support file(s) · "
+            f"{len(fixture.cases)} eval cases"
+        )
+    else:
+        meta = (
+            f"Workflow · v{item.version} · ~{words} words · "
+            f"{len(support)} conditional support file(s)"
+        )
+    typer.echo(f"{item.name} ({item.id})\n{item.description}\n{meta}\n")
+    if support:
+        typer.echo(f"Conditional support: {', '.join(support)}\n")
+    typer.echo(item.body, nl=False)
+
+
+@app.command("validate")
+def validate(
+    target: Annotated[
+        Path | None,
+        typer.Option(
+            "--target",
+            help="Optional project directory whose .172x/workflows/ files should also be validated.",
+            file_okay=False,
+            dir_okay=True,
+        ),
+    ] = None,
+) -> None:
+    """Deterministically validate the canonical library and any local project workflows."""
+    project = _target(target)
+    try:
+        bundled_agents, bundled_workflows = validate_library()
+        fixtures = load_evaluation_fixtures()
+        project_workflows = load_project_workflows(project)
+        load_workflows(project)
     except LibraryError as error:
-        raise typer.BadParameter(str(error), param_hint="WORKFLOW_ID") from error
-    typer.echo(f"{workflow.name} ({workflow.id})\n{workflow.description}\n")
-    typer.echo(workflow.body, nl=False)
+        _operational_error(str(error))
+    eval_cases = sum(len(fixture.cases) for fixture in fixtures)
+    typer.echo(
+        f"Library valid: {len(bundled_agents)} agents · {len(bundled_workflows)} bundled workflows"
+        f" · {len(project_workflows)} project workflows · {eval_cases} evaluation cases"
+    )
 
 
 @app.command("doctor")
@@ -971,7 +1070,8 @@ def doctor(
         typer.echo(
             f"Workflow skill:   MISSING OR OUTDATED; run: agents install {host} --only {active}"
         )
-    executable_ok = shutil.which(host) is not None
+    executable = host_executable(host)
+    executable_ok = shutil.which(executable) is not None
     typer.echo(f"{name} executable: {'OK' if executable_ok else 'NOT FOUND'}")
     prerequisite_ok = True
     if profile is not None:

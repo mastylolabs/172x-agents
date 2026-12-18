@@ -46,6 +46,7 @@ agents install codex
 # Or:
 agents install claude
 agents install gemini
+agents install cursor
 ```
 
 To install a focused capability:
@@ -74,9 +75,10 @@ them. In a monorepo, select the package path explicitly:
 agents activate python --path services/api
 ```
 
-Python and Rust are activatable today. Other languages, Linux, and Windows activation profiles are
-planned; use `agents capabilities` to see the current boundary. Rust uses `cargo fmt`,
-`cargo clippy`, and `cargo test` as its default gates.
+Python, Rust, TypeScript, and Go are activatable today on macOS and Linux. C++, Java, C#, and
+Windows activation profiles are planned; use `agents capabilities` to see the current boundary.
+Rust uses `cargo fmt`, `cargo clippy`, and `cargo test`; TypeScript uses `tsc --noEmit`, `eslint`,
+and `vitest`; Go uses `go vet` and `go test`.
 
 Use `agents providers` to see the registered integration families and implemented capabilities.
 GitHub is the first source-control adapter; the workflow contracts are provider-neutral.
@@ -181,14 +183,16 @@ agents show <workflow-id> --target .
 Project-owned workflows are authoring, listing, and inspection material in v0.1. They do not gain a
 global picker entry and cannot be selected with `agents --workflow` or run with `$172x run`.
 
-## Claude Code and Gemini CLI sessions
+## Claude Code, Gemini CLI, and Cursor sessions
 
 ```bash
 agents --host claude --workflow dev
 agents --host gemini --workflow dev
+agents --host cursor --workflow dev
 ```
 
-Use `/172x-dev` or `/172x-principal-architect` in Claude Code. Ask Gemini CLI to activate
-`172x-dev` or `172x-principal-architect`; `/skills list` shows discovery. Workflows require native
-independent delegation and stop if it is unavailable. Direct specialists can be used separately.
-See [host integrations](HOST_INTEGRATIONS.md) for paths, overrides, and verification limits.
+Use `/172x-dev` or `/172x-principal-architect` in Claude Code or Cursor Agent chat. Ask Gemini CLI
+to activate `172x-dev` or `172x-principal-architect`; `/skills list` shows discovery. Workflows
+require native independent delegation and stop if it is unavailable. Direct specialists can be used
+separately. See [host integrations](HOST_INTEGRATIONS.md) for paths, overrides, and verification
+limits.

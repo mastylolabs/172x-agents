@@ -1,6 +1,6 @@
 # Host integrations
 
-172X installs native skills for **Codex**, **Claude Code**, and **Gemini CLI**. The selected host
+172X installs native skills for **Codex**, **Claude Code**, **Gemini CLI**, and **Cursor**. The selected host
 coordinates the work. Canonical specialist and workflow Markdown, references, and assets remain
 the same across hosts; 172X does not execute agents or call model APIs.
 
@@ -9,8 +9,10 @@ the same across hosts; 172X does not execute agents or call model APIs.
 ```bash
 agents install claude
 agents install gemini --only dev
+agents install cursor --only dev
 agents --host claude --workflow dev
 agents --host gemini --workflow dev
+agents --host cursor --workflow dev
 ```
 
 Replace the host with `codex` to use Codex. Omitted `--host` defaults to Codex for workflow launch,
@@ -40,6 +42,7 @@ permissions, project instruction files, and unrelated skills are preserved.
 | `codex` | `~/.codex/skills/172x-*` | `CODEX_HOME` replaces `.codex` | Select **172X · …** from `/skills` |
 | `claude` | `~/.claude/skills/172x-*` | `CLAUDE_CONFIG_DIR` replaces `.claude` | `/172x-dev`, `/172x-principal-architect`, `/172x-agents list` |
 | `gemini` | `~/.gemini/skills/172x-*` | `GEMINI_CLI_HOME` replaces the parent of `.gemini` | Ask to activate `172x-dev`, `172x-principal-architect`, or `172x-agents` |
+| `cursor` | `~/.cursor/skills/172x-*` | `CURSOR_CONFIG_DIR` replaces `.cursor` | `/172x-dev`, `/172x-principal-architect`, `/172x-agents list` in Agent chat |
 
 The coordinator's directory is `172x-agents`. Codex retains the existing `172x` catalog skill name;
 the other hosts use `172x-agents` as both directory and skill name. All direct capabilities use
@@ -54,6 +57,10 @@ refresh discovery with `/skills reload`. Native activation may require consent. 
 [Gemini CLI skills](https://geminicli.com/docs/cli/skills/) and the
 [`GEMINI_CLI_HOME` configuration](https://geminicli.com/docs/reference/configuration/).
 
+Cursor discovers personal `SKILL.md` skills beneath `~/.cursor/skills/` (`CURSOR_CONFIG_DIR`
+overrides `.cursor`) and exposes slash invocations such as `/172x-dev` in Agent chat and the
+Cursor Agent CLI (`agent`).
+
 Start a new host session after installation if discovery has not refreshed. Host settings, disabled
 skills, trust, or higher-precedence skills may affect discovery; `doctor` checks managed files and
 executable presence, rather than claiming to observe the host's live skill registry.
@@ -64,11 +71,12 @@ Workflow selection validates all required installed files for the selected host 
 ignored `.172x/active-workflow`. That file still contains only the workflow ID; it is neither a host
 preference nor run history. Use `--no-launch` to select and receive native invocation guidance.
 
-The launcher passes the selected skill as an initial prompt to `codex` or `claude`. Gemini uses
-`--prompt-interactive` with a skill activation request, following the
+The launcher passes the selected skill as an initial prompt to `codex`, `claude`, or Cursor's
+`agent` CLI. Gemini uses `--prompt-interactive` with a skill activation request, following the
 [Gemini CLI reference](https://geminicli.com/docs/cli/cli-reference/). Unknown root options pass
 through unchanged to the selected executable. No authentication, host installation, permission
-bypass, or automatic approval flag is added.
+bypass, or automatic approval flag is added. If Cursor's `agent` CLI is not installed, use
+`--no-launch` and invoke `/172x-<workflow>` directly inside Cursor Agent chat.
 
 Workflow skills do not register native custom subagent types. Before coordination, the Claude and
 Gemini catalog instructions require the host session to provide native independent delegation.

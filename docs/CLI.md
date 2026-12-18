@@ -11,11 +11,11 @@ local checkout.
 ## Install Forge once
 
 ```text
-agents install <codex|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
+agents install <codex|claude|gemini|cursor> [--only CAPABILITY_ID]... [--dry-run] [--force]
 ```
 
 This is a personal, global installation. It writes only Forge-managed skills beneath the current
-selected host home (`~/.codex`, `~/.claude`, or `~/.gemini`, under `skills/172x-*`). It does not select a language, prompt for gates,
+selected host home (`~/.codex`, `~/.claude`, `~/.gemini`, or `~/.cursor`, under `skills/172x-*`). It does not select a language, prompt for gates,
 write project files, edit host settings, install a host, or authenticate a host.
 
 Use repeatable `--only` values for a focused installation:
@@ -43,7 +43,7 @@ location; support for that Codex projection must be verified before it is implem
 ## Refresh a local development checkout
 
 ```text
-agents refresh [--host codex|claude|gemini] [--source PATH] [--dry-run]
+agents refresh [--host codex|claude|gemini|cursor] [--source PATH] [--dry-run]
 ```
 
 Run this from a local `172x-agents` checkout after changing its source. The command validates the
@@ -57,7 +57,7 @@ bootstrap it once from the checkout with `uv tool install --editable . --force`.
 ## Uninstall Forge
 
 ```text
-agents uninstall <codex|claude|gemini> [--only CAPABILITY_ID]... [--dry-run] [--force]
+agents uninstall <codex|claude|gemini|cursor> [--only CAPABILITY_ID]... [--dry-run] [--force]
 ```
 
 This removes only exact Forge-managed global skill directories beneath the selected host home. It
@@ -76,7 +76,7 @@ confirms that removing that exact namespaced directory is intended.
 ## Activate a local quality contract
 
 ```text
-agents activate [python|rust] [--host codex|claude|gemini] [--path RELATIVE_PATH] [--gate TOOL]... [--dry-run] [--force]
+agents activate [python|rust|typescript|go] [--host codex|claude|gemini|cursor] [--path RELATIVE_PATH] [--gate TOOL]... [--dry-run] [--force]
 ```
 
 Activation records the developer's selected host (default: Codex), expected language, and gate IDs in ignored local state:
@@ -96,14 +96,16 @@ is repository-relative and lets a monorepo record a selected package:
 agents activate python --path services/api
 ```
 
-Python and Rust are activatable today. TypeScript and other languages are planned and are rejected
-rather than appearing to work. Rust defaults to `fmt`, `clippy`, and `test`, each mapped to a fixed
-`cargo` command.
+Python, Rust, TypeScript, and Go are activatable today. C++, Java, and C# are planned and are
+rejected rather than appearing to work. Rust defaults to `fmt`, `clippy`, and `test` via `cargo`;
+TypeScript defaults to `typecheck`, `lint`, and `test` (`tsc`, `eslint`, `vitest`, recognizing
+existing `pnpm`, `npm`, or `bun` lockfile runners with `--no-install` / `exec`); Go defaults to
+`vet` and `test` via `go`.
 
 ## Diagnostics
 
 ```text
-agents doctor [--host codex|claude|gemini] [--target PATH]
+agents doctor [--host codex|claude|gemini|cursor] [--target PATH]
 ```
 
 `doctor` is read-only. It validates the bundled library, the selected host's global Forge skills and executable availability,
@@ -116,18 +118,21 @@ fails diagnostics even when other installed specialists are current.
 ## Library and workflows
 
 ```text
-agents list [--host codex|claude|gemini]
+agents list [--host codex|claude|gemini|cursor]
 agents domains
 agents capabilities
 agents providers
 agents workflows [--target PATH]
-agents show WORKFLOW_ID [--target PATH]
-agents [--host codex|claude|gemini] --workflow WORKFLOW_ID [--target PATH] [--no-launch]
+agents show CAPABILITY_ID [--target PATH]
+agents validate [--target PATH]
+agents [--host codex|claude|gemini|cursor] --workflow WORKFLOW_ID [--target PATH] [--no-launch]
 ```
 
 `list` reports whether globally installed specialist skills are current. `domains`, `workflows`,
-and `show` read the bundled Markdown catalog; the latter two also recognize validated local
-workflow Markdown at `.172x/workflows/` when a target is supplied.
+and `show` read the bundled Markdown catalog; `show` inspects any bundled specialist, bundled
+workflow, or validated local workflow at `.172x/workflows/` along with its core word count,
+conditional support files, and evaluation case count. `validate` deterministically verifies the
+canonical library and any local `.172x/workflows/` files without executing a model.
 
 The bundled `dev` and `dev-loop` workflows accept bounded work that does not require a separate
 frontend, backend, security, operational, product, UX, architecture, infrastructure, or threat-

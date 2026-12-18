@@ -24,6 +24,9 @@ export interface Agent {
   reviewed: boolean
   reviewedBasis: 'editorial-canonical-contract'
   evidenceRequired: boolean
+  coreWords: number
+  supportFiles: string[]
+  evalCases: number
   // detail sections
   receive: string[]
   qualityBar: string[]
@@ -43,6 +46,8 @@ export interface Workflow {
   name: string
   outcome: string
   summary: string
+  coreWords: number
+  supportFiles: string[]
   steps: string[]
   gates: string[]
   agents: string[] // agent slugs

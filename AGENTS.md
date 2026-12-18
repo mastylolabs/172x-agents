@@ -22,7 +22,7 @@ capability-based provider integration layer. It has:
 - a small independently installable CLI whose implementation is Python source but whose end-user
   release is a standalone platform executable;
 - an optional product command group for the separate public `172x` CLI;
-- global Codex, Claude Code, and Gemini CLI skill installation and optional ignored local activation contexts;
+- global Codex, Claude Code, Gemini CLI, and Cursor skill installation and optional ignored local activation contexts;
 - a repository-scoped Codex workflow skill;
 - native host skills for direct workflow and specialist selection;
 - a provider registry with source-control capability contracts and a guarded GitHub adapter;
@@ -210,7 +210,7 @@ Allowed responsibilities:
 - refresh the user-level editable 172X Agents CLI and selected host's global skills from a validated local checkout;
 - record one supported local activation context, initialize local Git provider configuration, and diagnose its expected gates;
 - select an active workflow in `.172x/active-workflow`;
-- optionally launch the selected local `codex`, `claude`, or `gemini` executable with an initial skill prompt;
+- optionally launch the selected local `codex`, `claude`, `gemini`, or Cursor (`agent`) executable with an initial skill prompt;
 - resolve registered providers and their typed capabilities;
 - make narrowly configured source-control branch/change-request, review-thread, approval, and
   protected merge actions through an implemented provider adapter;
@@ -240,6 +240,7 @@ The installer writes only documented managed paths:
 - `$CODEX_HOME/skills/172x-*/**`
 - `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/172x-*/**`
 - `${GEMINI_CLI_HOME:-~}/.gemini/skills/172x-*/**`
+- `${CURSOR_CONFIG_DIR:-~/.cursor}/skills/172x-*/**`
 - `.172x/contexts.toml`
 - `.172x/active-workflow` when a workflow is selected
 

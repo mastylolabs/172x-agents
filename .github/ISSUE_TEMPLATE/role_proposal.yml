@@ -1,0 +1,50 @@
+name: Specialist role or workflow proposal
+description: Propose a new specialist role or workflow (requires proving no existing role owns the authority).
+title: "proposal: "
+labels:
+  - enhancement
+  - library
+body:
+  - type: markdown
+    attributes:
+      value: |
+        172X Agents is intentionally curated and anti-bloat. Before proposing a new role or workflow,
+        read `CONTRIBUTING.md` and confirm an existing specialist cannot own this work without
+        broadening its authority or weakening independence.
+  - type: textarea
+    id: gap
+    attributes:
+      label: Why cannot an existing role own this?
+      description: Name the closest existing specialists in `docs/agents.md` and explain why extending them would blur authority or independence.
+    validations:
+      required: true
+  - type: textarea
+    id: failure_modes
+    attributes:
+      label: Concrete failure modes prevented
+      description: List 2-3 real coding-agent mistakes this role/workflow catches or prevents with observable evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Explicit boundaries and non-goals
+      description: What must this role explicitly refuse to do, and which human or adjacent-role gates apply?
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: Observable deliverables and handoff receiver
+      description: What exact artifact does it produce, and which specialist or human receives the handoff?
+    validations:
+      required: true
+  - type: checkboxes
+    id: contract
+    attributes:
+      label: Anti-bloat contract acknowledgment
+      options:
+        - label: Follows the thin-core + conditional references/assets structure (no runtime or database required).
+          required: true
+        - label: Includes a matching 6-category TOML evaluation fixture under `evaluations/v1/cases/` when proposing a role.
+          required: true

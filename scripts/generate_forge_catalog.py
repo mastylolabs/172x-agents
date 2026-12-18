@@ -12,9 +12,11 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from agent_workflows.host_skills import item_support_paths
 from agent_workflows.library import (
     LibraryItem,
     agent_domain,
+    load_evaluation_fixtures,
     load_library,
     load_workflows,
     validate_library,
@@ -81,7 +83,9 @@ def agent_routing(body: str) -> tuple[str, str]:
     )
 
 
-def agent_entry(agent: LibraryItem, workflows: list[LibraryItem]) -> dict[str, Any]:
+def agent_entry(
+    agent: LibraryItem, workflows: list[LibraryItem], eval_cases: int
+) -> dict[str, Any]:
     """Project one canonical specialist into the Forge catalog schema."""
     use_when, do_not_use_when = agent_routing(agent.body)
     return {
@@ -96,6 +100,9 @@ def agent_entry(agent: LibraryItem, workflows: list[LibraryItem]) -> dict[str, A
         "reviewed": True,
         "reviewedBasis": REVIEWED_BASIS,
         "evidenceRequired": True,
+        "coreWords": len(agent.body.split()),
+        "supportFiles": list(item_support_paths(agent)),
+        "evalCases": eval_cases,
         "receive": lines(section(agent.body, "Deliverables")),
         "qualityBar": lines(section(agent.body, "Quality bar")),
         "evidence": lines(section(agent.body, "Evidence requirements")),
@@ -122,15 +129,18 @@ def build_catalog() -> dict[str, Any]:
     validate_library()
     agents = load_library("agents")
     workflows = load_workflows()
+    eval_counts = {fixture.agent_id: len(fixture.cases) for fixture in load_evaluation_fixtures()}
     return {
         "revision": source_revision(),
-        "agents": [agent_entry(agent, workflows) for agent in agents],
+        "agents": [agent_entry(agent, workflows, eval_counts[agent.id]) for agent in agents],
         "workflows": [
             {
                 "slug": workflow.id,
                 "name": workflow.name.removesuffix(" Workflow"),
                 "outcome": " ".join(lines(section(workflow.body, "Purpose"))),
                 "summary": workflow.description,
+                "coreWords": len(workflow.body.split()),
+                "supportFiles": list(item_support_paths(workflow)),
                 "steps": lines(section(workflow.body, "Flow")),
                 "gates": [
                     *lines(section(workflow.body, "Feedback loops")),

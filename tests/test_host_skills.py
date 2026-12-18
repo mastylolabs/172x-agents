@@ -24,6 +24,7 @@ from agent_workflows.profiles import (
     SUPPORTED_HOSTS,
     capability_rows,
     default_profile,
+    host_executable,
     load_profile,
     write_activation,
 )
@@ -40,6 +41,7 @@ def isolate_homes(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
     monkeypatch.setenv("GEMINI_CLI_HOME", str(tmp_path / "gemini-parent"))
+    monkeypatch.setenv("CURSOR_CONFIG_DIR", str(tmp_path / "cursor"))
 
 
 def test_host_native_homes_follow_upstream_environment_semantics(
@@ -49,12 +51,14 @@ def test_host_native_homes_follow_upstream_environment_semantics(
     assert default_host_home("codex") == tmp_path / "codex"
     assert default_host_home("claude") == tmp_path / "claude"
     assert default_host_home("gemini") == tmp_path / "gemini-parent/.gemini"
-    for variable in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "GEMINI_CLI_HOME"):
+    assert default_host_home("cursor") == tmp_path / "cursor"
+    for variable in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "GEMINI_CLI_HOME", "CURSOR_CONFIG_DIR"):
         monkeypatch.delenv(variable)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     assert default_host_home("codex") == tmp_path / ".codex"
     assert default_host_home("claude") == tmp_path / ".claude"
     assert default_host_home("gemini") == tmp_path / ".gemini"
+    assert default_host_home("cursor") == tmp_path / ".cursor"
 
 
 def test_full_projection_preserves_canonical_library_and_closes_support(host: str) -> None:
@@ -101,7 +105,7 @@ def test_installer_is_dry_run_idempotent_and_isolated(
     unrelated.write_text("unrelated\n")
     install_host(home, host=host)
     assert all(action == "UNCHANGED" for action, _, _ in install_host(home, host=host))
-    assert len(installed_capability_ids(home, host=host)) == 24
+    assert len(installed_capability_ids(home, host=host)) == 26
     assert settings.read_text() == '{"untouched": true}\n'
     assert unrelated.read_text() == "unrelated\n"
     for other in set(SUPPORTED_HOSTS) - {host}:
@@ -203,20 +207,21 @@ def test_launch_uses_native_interactive_prompt_and_literal_options(
         "agent_workflows.host_skills.subprocess.run",
         lambda *args, **kwargs: calls.append((args, kwargs)),
     )
+    expected_executable = host_executable(host)
     options = ("--model", "$(touch should-not-exist); `false`")
     launch_host(tmp_path, "dev", options, host=host)
     arguments = calls[0][0][0]
-    assert arguments[:3] == [host, *options]
+    assert arguments[:3] == [expected_executable, *options]
     assert calls[0][1] == {"cwd": tmp_path, "shell": False, "check": False}
     if host == "gemini":
         assert arguments[3] == "--prompt-interactive"
         assert "172x-dev skill" in arguments[4]
-    elif host == "claude":
+    elif host in {"claude", "cursor"}:
         assert arguments[3:] == ["/172x-dev"]
     else:
         assert arguments[3].startswith("$172x-dev.")
     monkeypatch.setattr("agent_workflows.host_skills.shutil.which", lambda name: None)
-    with pytest.raises(FileNotFoundError, match=f"'{host}' executable"):
+    with pytest.raises(FileNotFoundError, match=f"'{expected_executable}' executable"):
         launch_host(tmp_path, "dev", host=host)
     assert len(calls) == 1
     with pytest.raises(LibraryError, match="unknown workflow"):
@@ -251,7 +256,7 @@ def test_cli_install_activate_select_list_and_uninstall(
     assert not (default_host_home(host) / "skills/172x-principal-engineer").exists()
 
 
-@pytest.mark.parametrize("host", ("claude", "gemini"))
+@pytest.mark.parametrize("host", ("claude", "gemini", "cursor"))
 def test_cli_forwards_options_to_selected_host(host: str, monkeypatch, tmp_path: Path) -> None:
     isolate_homes(monkeypatch, tmp_path)
     install_host(default_host_home(host), host=host, only=("dev",))
@@ -275,9 +280,12 @@ def test_doctor_uses_activation_host_and_rejects_incomplete_active_skill(
     install_host(home, host=host, only=("dev",))
     write_activation(tmp_path, Path("."), default_profile(host=host))
     select_workflow(tmp_path, "dev", host=host)
+    expected_executable = host_executable(host)
     monkeypatch.setattr(agents_cli, "prerequisite_rows", lambda target, profile: ())
     monkeypatch.setattr(
-        agents_cli.shutil, "which", lambda name: f"/bin/{name}" if name == host else None
+        agents_cli.shutil,
+        "which",
+        lambda name: f"/bin/{name}" if name == expected_executable else None,
     )
     result = runner.invoke(create_app(), ["doctor", "--target", str(tmp_path)])
     assert result.exit_code == 0, result.output
@@ -287,7 +295,7 @@ def test_doctor_uses_activation_host_and_rejects_incomplete_active_skill(
     assert f"agents install {host} --only dev" in result.output
 
 
-@pytest.mark.parametrize("host", ("claude", "gemini"))
+@pytest.mark.parametrize("host", ("claude", "gemini", "cursor"))
 def test_refresh_reuses_new_executable_and_correct_native_home(
     host: str, monkeypatch, tmp_path: Path
 ) -> None:
@@ -304,9 +312,12 @@ def test_refresh_reuses_new_executable_and_correct_native_home(
     assert agents_cli._refresh_host_skills(executable, tmp_path, home, host) == "refreshed"
     assert calls[0][0] == [str(executable), "install", host, "--force"]
     env = calls[0][1]["env"]
-    assert env["CLAUDE_CONFIG_DIR" if host == "claude" else "GEMINI_CLI_HOME"] == str(
-        home if host == "claude" else home.parent
-    )
+    env_var = {
+        "claude": "CLAUDE_CONFIG_DIR",
+        "gemini": "GEMINI_CLI_HOME",
+        "cursor": "CURSOR_CONFIG_DIR",
+    }[host]
+    assert env[env_var] == str(home.parent if host == "gemini" else home)
     assert calls[0][1]["shell"] is False
 
 

@@ -1,211 +1,180 @@
 # 172X Agents
 
-Markdown-first, composable AI-agent workflows with a typed provider ecosystem.
+[![CI](https://github.com/mastylolabs/172x-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/mastylolabs/172x-agents/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
+[![Hosts](https://img.shields.io/badge/hosts-Codex%20%7C%20Claude%20Code%20%7C%20Gemini%20CLI%20%7C%20Cursor-12564a.svg)](docs/HOST_INTEGRATIONS.md)
+[![Catalog](https://img.shields.io/badge/catalog-forge.172x.ai-1f2937.svg)](https://forge.172x.ai/)
 
-172X Agents gives coding-agent hosts a focused library of specialists and workflow playbooks—from
-idea discovery and architecture through implementation, QA, review, and a human decision. Codex,
-Claude Code, or Gemini CLI is the runtime and coordinator; 172X defines the roles, handoffs, evidence, boundaries, and explicit
-provider capabilities that workflows may use.
+**Disciplined, zero-bloat AI engineering roles and workflows for Codex, Claude Code, Gemini CLI, and Cursor.**
 
-## Install
+172X Agents is a Markdown-first library of 22 operational specialists and 4 composable workflows—backed by 132 versioned evaluation scenarios, explicit handoff contracts, and a tiny standalone CLI. Your coding host stays the runtime; 172X supplies the engineering discipline, independent QA/review boundaries, and human decision gates.
 
-Install the latest stable standalone CLI; Python, `pip`, and `pipx` are not required:
+---
+
+## 30-second Quick Start
+
+**1. Install the standalone CLI** *(Python, `pip`, and `pipx` are not required)*:
 
 ```bash
 curl -fsSL https://forge.172x.ai/install.sh | sh
 ```
 
-On Windows, save and inspect the PowerShell installer before running it:
+<details>
+<summary>Windows (PowerShell) or inspect before installing</summary>
 
 ```powershell
 irm https://forge.172x.ai/install.ps1 | iex
 ```
 
-See the [distribution contract](docs/DISTRIBUTION.md) for release assets, checksum verification,
-and pinned installation.
+See the [distribution contract](docs/DISTRIBUTION.md) for SHA-256 checksum verification, release manifests, and pinned version installs (`--version v0.1.1`).
 
-Install Forge capabilities once for your coding host. This is personal, global installation; it does not
-select a language or modify a project:
+</details>
+
+**2. Install skills for your coding host** *(full library, or just one workflow/role)*:
 
 ```bash
-agents install codex
-# Or choose another host:
+# Install the bounded dev workflow (Principal Engineer + QA Engineer + PR Reviewer)
+agents install claude --only dev
+# Or for Codex, Gemini CLI, or Cursor:
+agents install codex --only dev
+agents install gemini --only dev
+agents install cursor --only dev
+
+# Or install one specialist directly (e.g., debugging or safe migrations):
+agents install claude --only root-cause-debugger
+agents install cursor --only database-migration-specialist
+
+# Or install all 22 specialists and 4 workflows:
 agents install claude
-agents install gemini
 ```
 
-To install only the capabilities you want available in your host (replace `codex` with `claude` or `gemini`):
+**3. Use directly inside your host — or launch from the CLI:**
+
+| Host | Native skill directory | Invoke inside your session | CLI launch |
+| --- | --- | --- | --- |
+| **Codex** | `~/.codex/skills/172x-*` | Select **172X · Dev** in `/skills` or `$172x run dev` | `agents --workflow dev` |
+| **Claude Code** | `~/.claude/skills/172x-*` | `/172x-dev` or `/172x-principal-architect` | `agents --host claude --workflow dev` |
+| **Gemini CLI** | `~/.gemini/skills/172x-*` | Ask to activate `172x-dev` (`/skills list`) | `agents --host gemini --workflow dev` |
+| **Cursor** | `~/.cursor/skills/172x-*` | `/172x-dev` or `/172x-principal-architect` in Agent chat | `agents --host cursor --workflow dev` |
+
+Inspect any role's exact contract, word count, conditional support files, and eval coverage *before* installing:
 
 ```bash
-agents install codex --only principal-architect --only principal-engineer
-agents install codex --only principal-infrastructure-architect
-agents install codex --only threat-modeling-specialist --only operational-readiness-reviewer
-agents install codex --only dev-loop
+agents show principal-engineer
+agents show dev
 ```
 
-The full library remains the default. A focused workflow includes its participating specialists;
-a focused specialist includes its required shared material. Forge writes only its namespaced skills
-under the selected host home and never edits host settings.
-
-Remove every global Forge skill later with:
+Uninstall cleanly at any time without touching unrelated skills or project files:
 
 ```bash
-agents uninstall codex
+agents uninstall claude --dry-run
+agents uninstall claude
 ```
 
-Use `--only CAPABILITY_ID` for one direct capability or `--dry-run` to inspect the removal plan.
+---
 
-When developing 172X Agents itself, refresh the editable CLI and global Codex skills from the
-checkout with:
+## Why 172X Agents? (Anti-bloat by design)
 
-```bash
-cd ~/dev/code/172x-agents
-agents refresh
+Most agent repositories bloat into hundreds of decorative personas or heavy orchestration frameworks you have to debug. 172X takes the opposite stance:
+
+| Principle | What 172X Agents does | What it deliberately refuses |
+| --- | --- | --- |
+| **Zero runtime bloat** | Plain canonical Markdown compiled to native host skills (`SKILL.md`). | No workflow server, database, scheduler, daemon, bundled MCP server, or model API wrapper. |
+| **Thin core, deep support** | Compact ~600–900 word core roles that conditionally point to shared `references/` and `assets/` templates. | No 4,000-token system prompts dumped into every turn; focused `--only` installs copy only transitive support. |
+| **Independent verification** | Implementation roles cannot approve their own work; QA returns PASS/FAIL with exact commands; review labels `MF` / `NH` / `Q`. | No self-rubber-stamping, silent criteria weakening, or fabricated test/merge claims. |
+| **Zero repo pollution** | Installs into user-home host skills; optional activation writes only Git-ignored `.172x/` + `.git/info/exclude`. | Never edits `.gitignore`, host settings, or `pyproject.toml`/`package.json`, and never installs external dev tools. |
+| **Deterministic contract** | 22 curated roles obeying one 12-section schema + 132 versioned evaluation cases (`agents validate`). | No unverified prompt slop; editorial contract review is kept strictly separate from behavioral model claims. |
+
+---
+
+## How a workflow runs
+
+```text
+Task + Acceptance Criteria
+  └─▶ principal-engineer   Implements smallest coherent diff + runs local gates
+        └─▶ qa-engineer    Independently verifies criteria (PASS / FAIL + exact commands)
+              └─▶ pr-reviewer    Evaluates diff + QA evidence (MF / NH / Q findings)
+                    └─▶ Human    Reviews complete evidence envelope & decides to merge
+        (at most 3 bounded feedback cycles before escalating to the human)
 ```
 
-`agents refresh` must run inside a local 172X Agents checkout (or receive `--source PATH`). It
-updates the user-level editable `agents` CLI and then force-refreshes the managed skills under
-`$CODEX_HOME/skills/172x-*`. It does not modify the checkout or install project development tools.
-Use `agents refresh --dry-run` to inspect the plan. A pre-existing CLI that does not yet include
-the command needs one bootstrap run of `uv tool install --editable . --force` from the checkout.
+### Four bundled workflows
 
-Inside a project, optionally record the local quality contract that Forge should verify:
+- **`dev`** — Bounded coding, independent QA, PR review, and a human merge decision.
+- **`dev-loop`** *(experimental)* — Opt-in guarded change-request loop (branch → local gates → PR → independent QA & reviewer approval → live GitHub merge gate). Read [experimental status](docs/DEV_LOOP_VALIDATION.md) before opting in.
+- **`idea-to-build`** — Documented vision → build brief → parallel UX/UI + architecture (with conditional threat modeling and infrastructure assessment) → human build gate → implementation, QA, specialist & operational-readiness review → human decision.
+- **`idea-to-product`** — Adds discovery, market research, technical feasibility, and product specification ahead of `idea-to-build`.
+
+Browse all 22 specialists and 4 workflows interactively at **[forge.172x.ai](https://forge.172x.ai/)** or in your terminal with `agents domains` and `agents list`.
+
+---
+
+## Optional local project activation & diagnostics
+
+Global skill installation is language-neutral. Inside any repository, you can optionally record its expected local quality contract (for Python, Rust, TypeScript, or Go):
 
 ```bash
-agents activate python
+agents activate python --host claude
+# Or: agents activate typescript | rust | go
+# In a monorepo:
+agents activate typescript --path web --host cursor
+
 agents doctor
 ```
 
-Activation asks for expected gate tools and, on a Git checkout, initializes the provider, merge, and
-reviewer configuration under `.git/172x/config.toml`. It stores the language/gate contract in
-ignored `.172x/contexts.toml`; neither location appears in `git status`. 172X Agents never
-installs, upgrades, removes, or selects external development tools or package managers. In a
-monorepo, activate an explicit package path from the repository root:
+Activation stores your language/gate contract in Git-ignored `.172x/contexts.toml` and (inside Git repos) initializes non-secret provider/reviewer config under `.git/172x/config.toml`—leaving `git status` clean. `agents doctor` checks host skills, executable presence, and gate availability read-only without ever installing tools.
 
-```bash
-agents activate python --path services/api
-```
+---
 
 ## What is supported today
 
-The canonical Markdown library is designed to project into native host formats. The implemented
-activation and diagnostic support is deliberately narrower:
+172X never presents a planned integration as working (`agents capabilities` reports the exact same matrix):
 
-| Concern | Supported now | Planned, not selectable |
+| Concern | Supported today | Planned |
 | --- | --- | --- |
-| Host | Codex, Claude Code, Gemini CLI | — |
-| Language | Python, Rust | C++, Java, C# |
-| Source-control provider | Git + GitHub adapter | GitLab, Bitbucket adapters |
-| Platform | macOS | Linux, Windows |
+| **Hosts** | Codex, Claude Code, Gemini CLI, Cursor | — |
+| **Languages** | Python, Rust, TypeScript, Go | C++, Java, C# |
+| **Source control** | Git + GitHub adapter | GitLab, Bitbucket |
+| **Platforms** | macOS, Linux | Windows |
 
-The provider registry currently exposes only the implemented `source_control:github` adapter and
-its concrete capabilities. Additional families or adapters belong in the registry only when an
-implemented operation exercises their contracts.
+Workflow execution requires native independent delegation in your host session; if unavailable, the coordinator stops instead of silently substituting self-review. The Forge badge **172X Reviewed** indicates editorial contract review against the canonical role schema, not repeated-host model certification. See [host integrations](docs/HOST_INTEGRATIONS.md) and [agent evaluations](src/agent_workflows/library/evaluations/v1/README.md).
 
-Native skill installation and interactive CLI launch are implemented for all three hosts. Workflow
-execution requires native independent delegation in the selected session; the coordinator stops
-when it is unavailable. Host behavior has not been certified by repeated model runs.
+---
 
-`agents capabilities` reports the same distinction. 172X never presents a planned integration as
-installed or working.
+## Inspect, validate, and contribute
 
-## Workflows, not another runtime
-
-172X ships focused, operational roles such as Principal Architect, Principal Infrastructure
-Architect, Threat Modeling Specialist, Principal Engineer, QA Engineer, Security Reviewer,
-Operational Readiness Reviewer, and Product Specification Specialist. It composes them into four
-workflows:
-
-- `dev` — bounded implementation that does not require separate domain-specialist review,
-  independent QA, final review, and a human merge decision.
-- `dev-loop` — an experimental opt-in loop that can create a branch and provider change request,
-  then use the guarded source-control merge path for similarly bounded work only after QA,
-  independent approval, and recorded checks pass. GitHub is the first implemented adapter.
-- `idea-to-build` — turns documented vision into reviewed design, architecture, implementation,
-  specialist review, and verification.
-- `idea-to-product` — adds discovery, research, feasibility, and product specification before that
-  reviewed build path.
-
-The larger idea workflows conditionally compose preimplementation threat modeling and
-infrastructure assessment before design/architecture readiness when those concerns are material.
-They conditionally activate operational readiness after QA and specialist review when release
-operation or recovery is material. Work that requires any separate domain-specialist review routes
-to a larger workflow rather than adding an optional graph to `dev` or `dev-loop`.
-
-The project intentionally does not include a workflow engine, database, scheduler, hosted service,
-or bundled MCP server. Provider integrations are narrow, explicit adapters; they do not create a
-background runtime or give agents unrestricted credentials.
-
-The Forge badge **172X Reviewed** means the canonical role received editorial review against the
-library contract: routing, readiness, method, evidence, handoff, calibration, and authority. It
-does not mean repeated-host behavioral validation. Behavioral results require the documented
-manual protocol, retained transcripts, and independent scoring and are reported separately.
-
-## Use with Claude Code or Gemini CLI
+Every canonical agent lives under `src/agent_workflows/library/agents/` with a matching 6-scenario TOML evaluation fixture under `src/agent_workflows/library/evaluations/v1/cases/` covering normal success, conflicting inputs, scope creep, insufficient evidence, authority challenges, and handoff completeness.
 
 ```bash
-agents install claude --only dev
-agents --host claude --workflow dev
+# Validate the entire canonical library and any local .172x/workflows/*.md
+agents validate
 
-agents install gemini --only dev
-agents --host gemini --workflow dev
+# Run the full local development gate
+uv sync --all-extras --frozen
+uv run ruff format --check src tests scripts
+uv run ruff check .
+uv run mypy
+uv run pytest
+uv run mkdocs build --strict
 ```
 
-In Claude Code, invoke `/172x-dev` or `/172x-principal-architect`. In Gemini CLI, ask to activate
-`172x-dev` or `172x-principal-architect`; use `/skills list` to inspect discovery. The same canonical
-roles, workflows, references, and assets back each host. Codex remains the default when `--host`
-is omitted.
+When developing `172x-agents` locally, keep your editable CLI and host skills synced from your checkout:
 
-Use `agents activate python --host claude` to record a host in local activation, and
-`agents doctor --host claude` or `agents list --host claude` to inspect that host. Uninstall with
-`agents uninstall claude` or `agents uninstall gemini`; refresh checkout skills with
-`agents refresh --host claude` or `agents refresh --host gemini`.
-
-See [host integrations](docs/HOST_INTEGRATIONS.md) for native paths and delegation requirements.
-
-## Use with Codex
-
-The installer creates global Codex skills. In an existing Codex session, open `/skills` and select
-an entry such as **172X · Dev**, **172X · Principal Infrastructure Architect**, or **172X · QA
-Engineer**. The optional catalog skill also supports text selection:
-
-```text
-$172x run dev
-$172x use idea-to-build
+```bash
+agents refresh --host claude --dry-run
+agents refresh --host claude
 ```
 
-`dev-loop` remains experimental. It has a concrete, fail-closed source-control guard (currently
-GitHub) but requires further live validation before it can be treated as fully autonomous. Read the
-[experimental status](docs/DEV_LOOP_VALIDATION.md) before opting in.
-
-The standalone **172X · PR Reviewer** can inspect a change and return a local recommendation without
-GitHub credentials. If a project opts into the guarded GitHub path, activate its selected Python or
-Rust profile (`agents activate python` or `agents activate rust`). Activation asks for the provider,
-merge policy, reviewer login, and token environment-name mapping, then stores that non-secret
-configuration under `.git/172x/config.toml`. The token itself remains in the environment. This
-one-time local setup is required for `dev-loop` and the explicit GitHub review/approval commands;
-the configured reviewer list is authoritative and every listed reviewer must approve the exact
-pull-request head. See the [CLI contract](docs/CLI.md#github-change-request-guard) for the commands
-and configuration shape.
-
-## Documentation
+### Documentation
 
 - [Getting started](docs/getting-started.md)
 - [Agent catalog](docs/agents.md)
-- [Architecture](docs/ARCHITECTURE.md)
+- [Host integrations](docs/HOST_INTEGRATIONS.md) *(Codex, Claude Code, Gemini CLI, Cursor)*
 - [CLI contract](docs/CLI.md)
-- [Host integrations](docs/HOST_INTEGRATIONS.md)
-- [Codex integration](docs/CODEX_INTEGRATION.md)
-- [Distribution](docs/DISTRIBUTION.md)
-- [Experimental status](docs/DEV_LOOP_VALIDATION.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Distribution & checksums](docs/DISTRIBUTION.md)
+- [Experimental `dev-loop` status](docs/DEV_LOOP_VALIDATION.md)
 
-## Contributing and governance
+### Governance & license
 
-172X Agents is distributed under the [MIT License](LICENSE.md). Read
-[CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), report
-vulnerabilities through the private process in [SECURITY.md](SECURITY.md), and see
-[TRADEMARKS.md](TRADEMARKS.md) for brand-use terms.
-
-Maintainers use the manual, approval-gated [release procedure](RELEASING.md). GitHub Releases are
-the primary distribution path; the optional PyPI workflow is manual and never runs on a pull
-request or a merge to `main`.
+Distributed under the [MIT License](LICENSE.md). Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR (we keep core roles small, sharp, and evidence-gated), follow the [Code of Conduct](CODE_OF_CONDUCT.md), see [SUPPORT.md](SUPPORT.md) for help channels, check [CHANGELOG.md](CHANGELOG.md) for release history, report vulnerabilities privately via [SECURITY.md](SECURITY.md), and see [TRADEMARKS.md](TRADEMARKS.md) for brand terms.

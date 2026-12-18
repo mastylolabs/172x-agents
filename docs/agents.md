@@ -53,6 +53,7 @@ decorative persona text.
 | `principal-infrastructure-architect` | Recommends local, CI, POC, and production infrastructure with workload-derived costs, evidence limits, and an evolution path. |
 | `principal-engineer` | Implements bounded, cross-cutting engineering work. |
 | `backend-engineer` | Implements agreed backend behavior against stable contracts. |
+| `database-migration-specialist` | Designs and reviews zero-downtime schema evolutions, backfill plans, lock safety, and verified reversibility contracts. |
 | `frontend-engineer` | Implements accessible frontend behavior against stable UX and backend contracts. |
 | `technical-feasibility` | Assesses constraints, dependencies, risks, and experiments. |
 
@@ -67,6 +68,7 @@ decorative persona text.
 | `pr-reviewer` | Synthesizes evidence into a local approval recommendation. |
 | `principal-codebase-reviewer` | Reconstructs intended behavior, assesses an existing codebase against it, and recommends evidence-backed remediation. |
 | `qa-engineer` | Independently verifies acceptance criteria with PASS or FAIL evidence. |
+| `root-cause-debugger` | Isolates defects and flaky failures through minimal reproduction and falsifiable hypotheses before code changes begin. |
 
 ## Security
 

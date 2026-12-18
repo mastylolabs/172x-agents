@@ -563,8 +563,63 @@ def test_handoff_recipient_must_be_a_known_agent_workflow_or_human(recipient: st
 def test_full_library_validation_includes_evaluation_and_support_checks() -> None:
     agents, workflows = validate_library()
 
-    assert len(agents) == 20
+    assert len(agents) == 22
     assert len(workflows) == 4
+
+
+def test_debugger_and_database_migration_roles_use_deep_references_and_assets() -> None:
+    expected = {
+        "root-cause-debugger": (
+            "references/quality/root-cause-investigation.md",
+            "assets/quality/root-cause-report-template.md",
+        ),
+        "database-migration-specialist": (
+            "references/platform/database-migrations.md",
+            "assets/platform/migration-plan-template.md",
+        ),
+    }
+    root = resources.files("agent_workflows").joinpath("library")
+    fixtures = {fixture.agent_id: fixture for fixture in load_evaluation_fixtures()}
+
+    for agent_id, (ref_path, asset_path) in expected.items():
+        agent = find_item("agents", agent_id)
+        assert agent.version == 1
+        assert fixtures[agent_id].agent_version == 1
+        assert "**Use this agent when:**" in agent.body
+        assert "**Do not use this agent when:**" in agent.body
+        assert "**Blockers:**" in agent.body
+        assert "**Safe labeled assumptions:**" in agent.body
+        assert "**Calibration:**" in agent.body
+        assert "references/common/evidence-and-uncertainty.md" in agent.body
+        assert "references/common/handoff-envelope.md" in agent.body
+        assert ref_path in agent.body
+        assert asset_path in agent.body
+
+        ref_text = root.joinpath(*ref_path.split("/")).read_text(encoding="utf-8")
+        for heading in (
+            "## Required inputs",
+            "## Staged method",
+            "## Normal and failure paths",
+            "## Common mistakes",
+            "## Calibration",
+            "## Evidence expectations",
+            "## Escalation triggers",
+            "## Related assets",
+        ):
+            assert heading in ref_text
+
+        asset_text = root.joinpath(*asset_path.split("/")).read_text(encoding="utf-8")
+        for heading in (
+            "### Facts",
+            "### Observations",
+            "### Inferences",
+            "### Assumptions",
+            "### Decisions",
+            "### Unknowns",
+            "## Handoff envelope",
+        ):
+            assert heading in asset_text
+        assert "residual risk" in asset_text.lower()
 
 
 def test_development_roles_use_versioned_shared_references_and_assets() -> None:

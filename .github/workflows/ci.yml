@@ -14,8 +14,12 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify package, documentation, and Forge
-    runs-on: macos-latest
+    name: Verify package, documentation, and Forge (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - name: Check out source
@@ -80,6 +84,7 @@ jobs:
           "$package_venv/bin/172x-agents" --help
 
       - name: Upload Python distributions
+        if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: distributions-${{ github.sha }}

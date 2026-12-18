@@ -23,7 +23,7 @@ def test_bundled_library_validates() -> None:
         "idea-to-build",
         "idea-to-product",
     }
-    assert len(agents) == 20
+    assert len(agents) == 22
     assert all(workflow.version == 3 for workflow in workflows)
 
 
@@ -39,6 +39,7 @@ def test_domains_are_markdown_defined_and_cover_each_agent_once() -> None:
     ]
     assert [agent.id for agent in grouped["Platform"]] == [
         "backend-engineer",
+        "database-migration-specialist",
         "frontend-engineer",
         "principal-architect",
         "principal-engineer",
@@ -53,6 +54,7 @@ def test_domains_are_markdown_defined_and_cover_each_agent_once() -> None:
         "pr-reviewer",
         "principal-codebase-reviewer",
         "qa-engineer",
+        "root-cause-debugger",
     ]
     assert [agent.id for agent in grouped["Security"]] == [
         "security-reviewer",

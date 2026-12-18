@@ -1,6 +1,6 @@
 # 172X Agents
 
-Markdown-first, composable AI-agent workflows for Codex, Claude Code, and Gemini CLI.
+Markdown-first, composable AI-agent workflows for Codex, Claude Code, Gemini CLI, and Cursor.
 
 172X Agents gives coding hosts a focused library of specialist roles and workflow playbooks. The host runs the agents; 172X defines how they collaborate.
 
@@ -22,9 +22,9 @@ irm https://forge.172x.ai/install.ps1 | iex
 The `dev` workflow coordinates independent Principal Engineer, QA Engineer, and PR Reviewer roles,
 then stops for a human merge decision.
 
-Forge installation is global and language-neutral. Python and Rust are supported local activation
-profiles today. Codex, Claude Code, and Gemini CLI support native skills and CLI launch; other
-languages, Linux, and Windows activation profiles are planned.
+Forge installation is global and language-neutral. Python, Rust, TypeScript, and Go are supported
+local activation profiles on macOS and Linux today. Codex, Claude Code, Gemini CLI, and Cursor
+support native skills and CLI launch; C++, Java, C#, and Windows activation profiles are planned.
 
 For a repository that deliberately opts in, `dev-loop` takes a task through branch creation,
 engineering gates, pull-request creation, independent review, and a guarded merge path. It remains
@@ -48,7 +48,7 @@ Use the complete workflow or create a smaller Markdown workflow containing only 
 ## Lightweight architecture
 
 - Markdown agents and workflows
-- Global namespaced skills for Codex, Claude Code, and Gemini CLI
+- Global namespaced skills for Codex, Claude Code, Gemini CLI, and Cursor
 - Ignored local language and gate activation state
 - Advisory `doctor` checks that never install external tools
 - Independent `agents` and `172x-agents` commands

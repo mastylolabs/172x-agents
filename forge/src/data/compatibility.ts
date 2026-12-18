@@ -16,16 +16,19 @@ export const compatibility: SupportGroup[] = [
       { name: 'Codex', status: 'supported', note: 'Native skills and CLI launch' },
       { name: 'Claude Code', status: 'supported', note: 'Native skills and CLI launch' },
       { name: 'Gemini CLI', status: 'supported', note: 'Native skills and CLI launch' },
+      { name: 'Cursor', status: 'supported', note: 'Native skills and Agent CLI launch' },
     ],
   },
   {
     category: 'Languages',
     items: [
       { name: 'Python', status: 'supported' },
+      { name: 'Rust', status: 'supported' },
+      { name: 'TypeScript', status: 'supported' },
+      { name: 'Go', status: 'supported' },
       { name: 'C++', status: 'planned' },
       { name: 'Java', status: 'planned' },
       { name: 'C#', status: 'planned' },
-      { name: 'Rust', status: 'planned' },
     ],
   },
   {
@@ -41,7 +44,7 @@ export const compatibility: SupportGroup[] = [
     category: 'Platforms',
     items: [
       { name: 'macOS', status: 'supported' },
-      { name: 'Linux', status: 'planned' },
+      { name: 'Linux', status: 'supported' },
       { name: 'Windows', status: 'planned' },
     ],
   },
