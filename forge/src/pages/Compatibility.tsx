@@ -73,8 +73,8 @@ export default function Compatibility() {
 
       <p className="mt-8 max-w-2xl text-[14px] leading-relaxed text-muted-foreground">
         Planned support is under active consideration and not yet available.
-        Commands and installs assume the supported hosts and local profiles: Codex, Claude Code,
-        Gemini CLI, Cursor, Python, Rust, TypeScript, Go, Git, GitHub, macOS, and Linux.
+        Commands and installs assume the supported hosts and local profile: Codex, Claude Code, Gemini CLI,
+        Python, Git, GitHub, and macOS.
       </p>
     </Container>
   )

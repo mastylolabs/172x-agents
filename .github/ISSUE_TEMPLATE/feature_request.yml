@@ -29,8 +29,7 @@ body:
       options:
         - Agent library
         - Workflow library
-        - Host installation or CLI (Codex / Claude Code / Gemini CLI / Cursor)
-        - Language activation profile
+        - Codex installation or CLI
         - Documentation
         - Forge catalog
         - Other

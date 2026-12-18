@@ -1,19 +1,9 @@
 ## Host requirements
 
-Use the host's native delegation tools with each specialist's complete canonical role and
-handoff inputs. These skills do not register custom subagent types. Before starting a workflow,
-verify that this session can delegate independent implementation, QA, and review. If required
-delegation is unavailable or disabled, stop and explain the missing capability; ask the user for
-a capable session or independent human handoff. Never substitute coordinator self-review or
-silently skip a stage. Parallel work is optional; independence and human gates are required.
-Respect native skill activation consent and permissions. Direct specialist skills can be used
-without workflow delegation.
+Use this host's native delegation tools to run independent specialist roles cleanly:
 
-When no named 172X subagent is registered, supply the complete role to a native general-purpose
-subagent instead of inventing a subagent type. Gemini CLI's built-in `generalist`, when available,
-can carry those role instructions in a separate context. Do not launch nested host CLIs to
-simulate delegation or bypass missing native tools.
+- **Google Antigravity:** Use `invoke_subagent` with `Model="flash"` (`fast`), `Model="inherit"` (`standard`), or `Model="pro"` (`deep`), passing only the active role file and task handoff—never the full library.
+- **Claude Code:** Use the installed native subagents under `agents/172x-<role>.md` (which encode `model` tiers) or native Task delegation with the active role file.
+- **Codex / Gemini CLI:** Delegate to an independent native subagent with the active role file and respect its `model_tier` guidance (`references/common/model-routing.md`).
 
-Resolve references and assets relative to this installed `172x-agents` directory. In wrapper
-paths, resolve environment variables with the stated home-directory fallback; these are file
-paths, not commands to execute.
+If independent delegation is unavailable in the current session, stop and report the missing capability rather than substituting implementer self-review. Resolve relative links (`../172x-agents/references/...`, `../172x-agents/assets/...`) from the installed skills directory; never run nested host CLIs to simulate delegation.

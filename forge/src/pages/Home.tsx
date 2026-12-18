@@ -5,30 +5,30 @@ import SearchBar from '../components/SearchBar'
 import WorkflowCard from '../components/WorkflowCard'
 import AgentCard from '../components/AgentCard'
 import { domains } from '../data/domains'
-import { agents, agentBySlug, agentsByDomain } from '../data/agents'
+import { agents, agentsByDomain } from '../data/agents'
 import { workflows } from '../data/workflows'
 import { domainIcon, ArrowIcon } from '../components/Icons'
 
 const outcomes = [
   {
-    title: 'Ship a safe change',
-    copy: 'Move a risky change through gates to a protected-merge recommendation.',
+    title: 'Ship a quick Tier-1 fix',
+    copy: 'Land a bugfix, UI polish, or small refactor cleanly with focused verification.',
+    to: '/workflows/fast',
+  },
+  {
+    title: 'Deliver a feature end to end',
+    copy: 'Run a bounded task through gates, independent verification, and guarded merge.',
     to: '/workflows/dev-loop',
   },
   {
-    title: 'Make an architecture decision',
-    copy: 'Get defensible boundaries, contracts, and a recorded rationale.',
-    to: '/agents/principal-architect',
+    title: 'Turn an idea into a product',
+    copy: 'Go from vision and visual prototype through lean architecture to runnable slices.',
+    to: '/workflows/product',
   },
   {
-    title: 'Turn an idea into a build plan',
-    copy: 'Go from a rough idea to a feasible, designed, buildable plan.',
-    to: '/workflows/idea-to-build',
-  },
-  {
-    title: 'Review a risky change',
-    copy: 'Bring in independent QA, review, and security before you merge.',
-    to: '/agents/security-reviewer',
+    title: 'Make an architecture or security call',
+    copy: 'Define defensible boundaries, contracts, and Tier-3 security controls before coding.',
+    to: '/agents/system-architect',
   },
 ]
 
@@ -49,6 +49,10 @@ const steps = [
     copy: 'Every recommendation carries evidence; humans make the calls.',
   },
 ]
+
+const featuredAgents = ['engineer', 'system-architect', 'verifier']
+  .map((slug) => agents.find((agent) => agent.slug === slug))
+  .filter((agent) => agent !== undefined)
 
 export default function Home() {
   const [query, setQuery] = useState('')
@@ -277,20 +281,19 @@ export default function Home() {
       </section>
 
       {/* Featured agents strip */}
-      <Container className="py-14">
-        <SectionLabel
-          title="Featured specialists"
-          action={{ to: '/agents', label: 'Browse all' }}
-        />
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {['principal-architect', 'root-cause-debugger', 'database-migration-specialist']
-            .map((slug) => agentBySlug[slug])
-            .filter(Boolean)
-            .map((a) => (
-              <AgentCard key={a.slug} agent={a} />
+      {featuredAgents.length > 0 && (
+        <Container className="py-14">
+          <SectionLabel
+            title="Featured specialists"
+            action={{ to: '/agents', label: 'Browse all' }}
+          />
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredAgents.map((agent) => (
+              <AgentCard key={agent.slug} agent={agent} />
             ))}
-        </div>
-      </Container>
+          </div>
+        </Container>
+      )}
 
       {/* Final install CTA */}
       <Container className="pb-20">

@@ -1,12 +1,16 @@
+import os
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
 from agent_workflows.library import LibraryError
 from agent_workflows.profiles import (
     CONTEXT_PATH,
+    ActivationContext,
     active_gate_commands,
     capability_rows,
+    contexts_toml,
     default_profile,
     ensure_activation_is_locally_ignored,
     gate_probe_commands,
@@ -82,23 +86,59 @@ def test_activation_supports_explicit_monorepo_project_paths(tmp_path: Path) -> 
 def test_activation_toml_round_trips_repository_relative_paths(
     tmp_path: Path, relative: Path
 ) -> None:
-    (tmp_path / relative).mkdir(parents=True)
+    profile = default_profile(gate_tools=("ruff", "pytest"))
+    contexts = (ActivationContext(path=relative, profile=profile),)
+    destination = tmp_path / CONTEXT_PATH
+    destination.parent.mkdir()
+
+    # Serialization does not require creating names (such as quotes) forbidden by Windows.
+    destination.write_bytes(contexts_toml(contexts))
+
+    assert load_contexts(tmp_path) == contexts
+
+
+@pytest.mark.parametrize("relative", (Path("services/spaced api"), Path("services/żółć")))
+def test_activation_round_trips_existing_project_paths(tmp_path: Path, relative: Path) -> None:
+    project = tmp_path / relative
+    project.mkdir(parents=True)
     profile = default_profile(gate_tools=("ruff", "pytest"))
 
     write_activation(tmp_path, relative, profile)
 
-    contexts = load_contexts(tmp_path)
-    assert len(contexts) == 1
-    assert contexts[0].path == relative
-    assert contexts[0].profile == profile
+    assert load_profile(project) == profile
+    assert load_contexts(tmp_path) == (ActivationContext(path=relative, profile=profile),)
 
 
-@pytest.mark.parametrize("relative", (Path("../outside"), Path("/outside")))
+@pytest.mark.parametrize(
+    "relative",
+    (Path("../outside"), Path("/outside"))
+    + (
+        (Path("C:outside"), Path("C:/outside"), Path(r"\\server\share\outside"))
+        if os.name == "nt"
+        else ()
+    ),
+)
 def test_activation_still_rejects_traversal_and_absolute_paths(
     tmp_path: Path, relative: Path
 ) -> None:
     with pytest.raises(LibraryError, match="repository-relative.*must not contain"):
         write_activation(tmp_path, relative, default_profile(gate_tools=("ruff",)))
+    assert not (tmp_path / CONTEXT_PATH).exists()
+
+    with pytest.raises(LibraryError, match="repository-relative.*must not contain"):
+        contexts_toml((ActivationContext(path=relative, profile=default_profile()),))
+
+    # The reader enforces the same boundary even for externally written activation data.
+    destination = tmp_path / CONTEXT_PATH
+    destination.parent.mkdir()
+    destination.write_text(
+        "version = 1\n[[contexts]]\n"
+        f"path = '{relative.as_posix()}'\n"
+        'language = "python"\ngates = ["ruff"]\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(LibraryError, match="repository-relative.*must not contain"):
+        load_contexts(tmp_path)
 
 
 def test_activation_requires_explicit_force_for_a_changed_context(tmp_path: Path) -> None:
@@ -148,22 +188,108 @@ def test_rust_language_profile_is_activatable() -> None:
     )
 
 
-def test_rust_test_probe_is_accepted_by_doctor(monkeypatch, tmp_path: Path) -> None:
-    commands: list[tuple[str, ...]] = []
-
-    monkeypatch.setattr("agent_workflows.profiles.detected_platform", lambda: "macos")
+@pytest.fixture
+def prerequisite_probes(monkeypatch: pytest.MonkeyPatch) -> Mock:
+    probe = Mock(return_value=(True, "available"))
     monkeypatch.setattr("agent_workflows.profiles.shutil.which", lambda _value: "/usr/bin/tool")
+    monkeypatch.setattr("agent_workflows.profiles._command_output", probe)
+    monkeypatch.setattr(
+        "agent_workflows.providers.registry.source_control_provider",
+        Mock(side_effect=LibraryError("no configured test provider")),
+    )
+    return probe
+
+
+@pytest.mark.parametrize(
+    ("system", "expected"),
+    (("Windows", "windows"), ("Darwin", "macos"), ("Linux", "linux")),
+)
+def test_rust_prerequisites_accept_supported_platforms(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    prerequisite_probes: Mock,
+    system: str,
+    expected: str,
+) -> None:
+    monkeypatch.setattr("agent_workflows.profiles.platform.system", lambda: system)
+
+    rows = prerequisite_rows(tmp_path, default_profile(language="rust"))
+
+    assert rows[0] == (
+        "Platform",
+        True,
+        f"detected {expected}; macos, windows, and linux are supported",
+    )
+    for command in (
+        ("cargo", "fmt", "--version"),
+        ("cargo", "clippy", "--version"),
+        ("cargo", "test", "--help"),
+        ("git", "rev-parse", "--is-inside-work-tree"),
+    ):
+        prerequisite_probes.assert_any_call(tmp_path.resolve(), command)
+    assert prerequisites_ok(rows)
+
+
+@pytest.mark.parametrize("system", ("FreeBSD", ""))
+def test_prerequisites_reject_unsupported_platforms(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    prerequisite_probes: Mock,
+    system: str,
+) -> None:
+    monkeypatch.setattr("agent_workflows.profiles.platform.system", lambda: system)
+
+    rows = prerequisite_rows(tmp_path, default_profile(language="rust"))
+
+    assert rows[0][0:2] == ("Platform", False)
+    assert not prerequisites_ok(rows)
+    assert prerequisite_probes.called
+
+
+@pytest.mark.parametrize(
+    ("missing", "label"),
+    (
+        ("codex", "Host executable"),
+        ("cargo", "Gate tool: test"),
+        ("git", "Git executable"),
+        ("gh", "GitHub CLI"),
+        ("repository", "Git repository"),
+    ),
+)
+def test_windows_prerequisites_still_fail_when_a_tool_or_repository_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    prerequisite_probes: Mock,
+    missing: str,
+    label: str,
+) -> None:
+    monkeypatch.setattr("agent_workflows.profiles.platform.system", lambda: "Windows")
+    monkeypatch.setattr(
+        "agent_workflows.profiles.shutil.which",
+        lambda value: None if value == missing else "/usr/bin/tool",
+    )
 
     def command_output(_target: Path, arguments: tuple[str, ...]) -> tuple[bool, str]:
-        commands.append(arguments)
-        return True, "available"
+        failed = arguments[0] == missing or (missing == "repository" and arguments[0] == "git")
+        return not failed, ""
 
-    monkeypatch.setattr("agent_workflows.profiles._command_output", command_output)
+    prerequisite_probes.side_effect = command_output
 
     rows = prerequisite_rows(tmp_path, default_profile(language="rust", gate_tools=("test",)))
 
-    assert ("cargo", "test", "--help") in commands
-    assert prerequisites_ok(rows)
+    assert rows[0][0:2] == ("Platform", True)
+    assert (label, False) in tuple((name, ok) for name, ok, _ in rows)
+    assert not prerequisites_ok(rows)
+
+
+def test_platform_capabilities_match_readiness_support() -> None:
+    platforms = tuple(row for row in capability_rows() if row[0] == "platform")
+
+    assert platforms == (
+        ("platform", "macos", "supported"),
+        ("platform", "windows", "supported"),
+        ("platform", "linux", "supported"),
+    )
 
 
 def test_gate_commands_and_probes_use_existing_runner_without_installing(tmp_path: Path) -> None:
@@ -179,57 +305,3 @@ def test_gate_commands_and_probes_use_existing_runner_without_installing(tmp_pat
         ("uv", "run", "--no-sync", "pytest", "--version"),
     )
     assert ("language", "rust", "supported") in capability_rows()
-    assert ("language", "typescript", "supported") in capability_rows()
-    assert ("language", "go", "supported") in capability_rows()
-    assert ("platform", "linux", "supported") in capability_rows()
-    assert ("host", "cursor", "supported") in capability_rows()
-
-
-def test_typescript_profile_recognizes_lockfile_runners_without_installing(tmp_path: Path) -> None:
-    profile = default_profile(language="typescript")
-
-    assert profile.gate_tools == ("typecheck", "lint", "test")
-    assert active_gate_commands(tmp_path, profile) == (
-        ("tsc", "--noEmit"),
-        ("eslint", "."),
-        ("vitest", "run"),
-    )
-
-    (tmp_path / "pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n", encoding="utf-8")
-    assert active_gate_commands(tmp_path, profile)[0] == ("pnpm", "exec", "tsc", "--noEmit")
-    assert gate_probe_commands(tmp_path, profile)[0] == ("pnpm", "exec", "tsc", "--version")
-
-    (tmp_path / "pnpm-lock.yaml").unlink()
-    (tmp_path / "package-lock.json").write_text("{}\n", encoding="utf-8")
-    assert active_gate_commands(tmp_path, profile)[0] == ("npx", "--no-install", "tsc", "--noEmit")
-
-    (tmp_path / "package-lock.json").unlink()
-    (tmp_path / "bun.lock").write_text("", encoding="utf-8")
-    assert active_gate_commands(tmp_path, profile)[0] == ("bunx", "--no-install", "tsc", "--noEmit")
-
-
-def test_go_language_profile_is_activatable() -> None:
-    profile = default_profile(language="go")
-
-    assert profile.gate_tools == ("vet", "test")
-    assert active_gate_commands(Path("."), profile) == (
-        ("go", "vet", "./..."),
-        ("go", "test", "./..."),
-    )
-    assert gate_probe_commands(Path("."), profile) == (
-        ("go", "version"),
-        ("go", "version"),
-    )
-
-
-def test_linux_platform_is_accepted_by_doctor_prerequisites(monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setattr("agent_workflows.profiles.detected_platform", lambda: "linux")
-    monkeypatch.setattr("agent_workflows.profiles.shutil.which", lambda _value: "/usr/bin/tool")
-    monkeypatch.setattr(
-        "agent_workflows.profiles._command_output", lambda _target, _args: (True, "ok")
-    )
-
-    rows = prerequisite_rows(tmp_path, default_profile(language="go", gate_tools=("vet",)))
-
-    assert any(label == "Platform" and ok for label, ok, _ in rows)
-    assert prerequisites_ok(rows)

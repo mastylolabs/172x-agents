@@ -21,9 +21,9 @@ export default function InstallCard({ agent }: { agent: Agent }) {
         Host
         <select value={host} onChange={(event) => setHost(event.target.value)} className="ml-2 rounded border border-border bg-card p-2 text-foreground">
           <option value="codex">Codex</option>
+          <option value="antigravity">Antigravity</option>
           <option value="claude">Claude Code</option>
           <option value="gemini">Gemini CLI</option>
-          <option value="cursor">Cursor</option>
         </select>
       </label>
       <div className="mt-4">
@@ -36,27 +36,10 @@ export default function InstallCard({ agent }: { agent: Agent }) {
         </div>
         <ul className="mt-2 space-y-1.5">
           <AvailabilityRow name="Codex" status="Available now" available />
+          <AvailabilityRow name="Antigravity" status="Available now" available />
           <AvailabilityRow name="Claude Code" status="Available now" available />
           <AvailabilityRow name="Gemini CLI" status="Available now" available />
-          <AvailabilityRow name="Cursor" status="Available now" available />
         </ul>
-      </div>
-
-      <div className="mt-5 border-t border-border pt-4">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          Thin-core footprint
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className="rounded-md border border-border bg-muted/70 px-2 py-1 font-mono text-[12px] text-foreground/80">
-            ~{agent.coreWords} words
-          </span>
-          <span className="rounded-md border border-border bg-muted/70 px-2 py-1 font-mono text-[12px] text-foreground/80">
-            {agent.supportFiles.length} conditional support
-          </span>
-          <span className="rounded-md border border-border bg-muted/70 px-2 py-1 font-mono text-[12px] text-foreground/80">
-            {agent.evalCases} eval cases
-          </span>
-        </div>
       </div>
 
       <div className="mt-5 border-t border-border pt-4">

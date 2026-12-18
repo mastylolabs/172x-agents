@@ -4,16 +4,15 @@ Describe the problem and the user-visible or contributor-visible outcome.
 
 ## Scope
 
-- [ ] The change stays within the documented 172X minimalist boundaries (no runtime, database, daemon, or speculative abstractions).
-- [ ] Canonical Markdown under `src/agent_workflows/library/` is updated when agent or workflow behavior changed.
-- [ ] Any new or modified specialist includes a version-aligned 6-category evaluation fixture under `evaluations/v1/cases/`.
-- [ ] Generated Forge catalog data (`forge/src/data/catalog.generated.json`) was regenerated via script, not edited by hand.
-- [ ] Documentation and compatibility claims accurately reflect implemented behavior only.
+- [ ] The change stays within the documented 172X v0.1 boundaries.
+- [ ] Canonical Markdown is updated when agent or workflow behavior changed.
+- [ ] Generated Forge catalog data was not edited by hand.
+- [ ] Documentation and compatibility claims are accurate.
 
 ## Validation
 
-List the commands run and their results (`uv run agents validate`, `uv run ruff check .`, `uv run mypy`, `uv run pytest`, `uv run mkdocs build --strict`, `cd forge && npm run build`).
+List the commands run and their results.
 
 ## Notes for reviewers
 
-Call out human gates, security implications, compatibility updates, or follow-up work.
+Call out human gates, security implications, migration concerns, or follow-up work.

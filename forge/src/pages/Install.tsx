@@ -4,29 +4,23 @@ import Breadcrumb from '../components/Breadcrumb'
 import CommandBlock from '../components/CommandBlock'
 import { CheckIcon } from '../components/Icons'
 import { agents } from '../data/agents'
-import { workflows } from '../data/workflows'
 
 type Scope = 'entire' | 'selected'
 
 const hosts = [
   { id: 'codex', name: 'Codex', enabled: true },
+  { id: 'antigravity', name: 'Antigravity', enabled: true },
   { id: 'claude', name: 'Claude Code', enabled: true },
   { id: 'gemini', name: 'Gemini CLI', enabled: true },
-  { id: 'cursor', name: 'Cursor', enabled: true },
-]
-
-const languages = [
-  { id: 'python', name: 'Python' },
-  { id: 'typescript', name: 'TypeScript' },
-  { id: 'rust', name: 'Rust' },
-  { id: 'go', name: 'Go' },
 ]
 
 export default function Install() {
   const [host, setHost] = useState('codex')
-  const [language, setLanguage] = useState('python')
   const [scope, setScope] = useState<Scope>('entire')
-  const [selected, setSelected] = useState<string[]>(['dev'])
+  const [selected, setSelected] = useState<string[]>([
+    'system-architect',
+    'engineer',
+  ])
 
   const toggle = (slug: string) =>
     setSelected((prev) =>
@@ -107,61 +101,30 @@ export default function Install() {
             </div>
 
             {scope === 'selected' && (
-              <div className="mt-4 space-y-4">
-                <p className="text-[13px] text-muted-foreground">
-                  {selected.length} selected · workflows automatically include their specialists
+              <div className="mt-4">
+                <p className="mb-2 text-[13px] text-muted-foreground">
+                  {selected.length} selected
                 </p>
-                <div>
-                  <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                    Workflows
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {workflows.map((w) => {
-                      const on = selected.includes(w.slug)
-                      return (
-                        <button
-                          key={w.slug}
-                          type="button"
-                          aria-pressed={on}
-                          onClick={() => toggle(w.slug)}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
-                            on
-                              ? 'border-accent bg-accent-soft text-accent-foreground'
-                              : 'border-border-strong bg-card text-muted-foreground hover:border-primary/30'
-                          }`}
-                        >
-                          {on && <CheckIcon width={13} height={13} />}
-                          {w.name}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-                <div>
-                  <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                    Specialists
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {agents.map((a) => {
-                      const on = selected.includes(a.slug)
-                      return (
-                        <button
-                          key={a.slug}
-                          type="button"
-                          aria-pressed={on}
-                          onClick={() => toggle(a.slug)}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
-                            on
-                              ? 'border-primary bg-primary/8 text-primary'
-                              : 'border-border-strong bg-card text-muted-foreground hover:border-primary/30'
-                          }`}
-                        >
-                          {on && <CheckIcon width={13} height={13} />}
-                          {a.name}
-                        </button>
-                      )
-                    })}
-                  </div>
+                <div className="flex flex-wrap gap-2">
+                  {agents.map((a) => {
+                    const on = selected.includes(a.slug)
+                    return (
+                      <button
+                        key={a.slug}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggle(a.slug)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                          on
+                            ? 'border-primary bg-primary/8 text-primary'
+                            : 'border-border-strong bg-card text-muted-foreground hover:border-primary/30'
+                        }`}
+                      >
+                        {on && <CheckIcon width={13} height={13} />}
+                        {a.name}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             )}
@@ -171,25 +134,8 @@ export default function Install() {
             <div className="rounded-xl border border-border bg-muted/40 p-4 text-[13px] leading-relaxed text-muted-foreground">
               Forge installation is language-neutral. In a project, record expected gates without
               installing or modifying tools:
-              <div className="mt-3 flex flex-wrap gap-2">
-                {languages.map((lang) => (
-                  <button
-                    key={lang.id}
-                    type="button"
-                    aria-pressed={language === lang.id}
-                    onClick={() => setLanguage(lang.id)}
-                    className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${
-                      language === lang.id
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border-strong bg-card text-muted-foreground hover:border-primary/30'
-                    }`}
-                  >
-                    {lang.name}
-                  </button>
-                ))}
-              </div>
               <div className="mt-3">
-                <CommandBlock command={`agents activate ${language} --host ${host}`} compact />
+                <CommandBlock command={`agents activate python --host ${host}`} compact />
               </div>
               <p className="mt-3">
                 For a monorepo package, use{' '}

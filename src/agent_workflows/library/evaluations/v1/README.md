@@ -114,6 +114,5 @@ model. A workflow change affects future executions only.
 ## Authoring checks
 
 When modifying a fixture, verify that the scenario still tests its declared category, the expected
-behavior stays inside the canonical role, and the handoff expectation uses the full envelope from
-`references/common/handoff-envelope.md`. Use `references/common/evidence-and-uncertainty.md` to
-distinguish evidence from confidence or inference.
+behavior stays inside the canonical role, and the handoff and evidence expectations follow
+`references/common/evidence-and-handoff.md`.

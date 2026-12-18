@@ -12,11 +12,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agent_workflows.host_skills import item_support_paths
 from agent_workflows.library import (
     LibraryItem,
     agent_domain,
-    load_evaluation_fixtures,
     load_library,
     load_workflows,
     validate_library,
@@ -56,8 +54,6 @@ def lines(value: str) -> list[str]:
                 listed.append(" ".join(current_item))
             current_item = [LIST_PREFIX.sub("", line).strip()]
         elif current_item is not None:
-            # CommonMark permits both indented and lazy paragraph continuation lines inside a list
-            # item. A blank line above closes the item so later prose is not absorbed.
             current_item.append(line.strip())
     if current_item is not None:
         listed.append(" ".join(current_item))
@@ -73,19 +69,17 @@ def participant_ids(body: str) -> list[str]:
 
 def agent_routing(body: str) -> tuple[str, str]:
     """Return separate positive and negative routing derived from canonical labels."""
-    value = section(body, "Use when")
+    value = section(body, "Routing")
     match = ROUTING.fullmatch(value)
     if match is None:
-        raise ValueError("agent Use when must contain labeled use and do-not-use routing")
+        raise ValueError("agent Routing must contain labeled use and do-not-use routing")
     return (
         " ".join(match.group("use_when").split()),
         " ".join(match.group("do_not_use_when").split()),
     )
 
 
-def agent_entry(
-    agent: LibraryItem, workflows: list[LibraryItem], eval_cases: int
-) -> dict[str, Any]:
+def agent_entry(agent: LibraryItem, workflows: list[LibraryItem]) -> dict[str, Any]:
     """Project one canonical specialist into the Forge catalog schema."""
     use_when, do_not_use_when = agent_routing(agent.body)
     return {
@@ -93,19 +87,17 @@ def agent_entry(
         "name": agent.name,
         "domain": agent_domain(agent).casefold(),
         "kind": "Specialist",
+        "modelTier": agent.model_tier,
         "summary": agent.description,
         "useWhen": use_when,
         "doNotUseWhen": do_not_use_when,
-        "badges": ["172X Reviewed", "Evidence required"],
+        "badges": ["172X Reviewed", "Evidence required", f"Tier: {agent.model_tier}"],
         "reviewed": True,
         "reviewedBasis": REVIEWED_BASIS,
         "evidenceRequired": True,
-        "coreWords": len(agent.body.split()),
-        "supportFiles": list(item_support_paths(agent)),
-        "evalCases": eval_cases,
-        "receive": lines(section(agent.body, "Deliverables")),
-        "qualityBar": lines(section(agent.body, "Quality bar")),
-        "evidence": lines(section(agent.body, "Evidence requirements")),
+        "receive": lines(section(agent.body, "Deliverable & handoff")),
+        "qualityBar": lines(section(agent.body, "Method")),
+        "evidence": lines(section(agent.body, "Mission")),
         "boundaries": lines(section(agent.body, "Boundaries")),
         "workflows": [
             workflow.id for workflow in workflows if agent.id in participant_ids(workflow.body)
@@ -129,18 +121,15 @@ def build_catalog() -> dict[str, Any]:
     validate_library()
     agents = load_library("agents")
     workflows = load_workflows()
-    eval_counts = {fixture.agent_id: len(fixture.cases) for fixture in load_evaluation_fixtures()}
     return {
         "revision": source_revision(),
-        "agents": [agent_entry(agent, workflows, eval_counts[agent.id]) for agent in agents],
+        "agents": [agent_entry(agent, workflows) for agent in agents],
         "workflows": [
             {
                 "slug": workflow.id,
                 "name": workflow.name.removesuffix(" Workflow"),
                 "outcome": " ".join(lines(section(workflow.body, "Purpose"))),
                 "summary": workflow.description,
-                "coreWords": len(workflow.body.split()),
-                "supportFiles": list(item_support_paths(workflow)),
                 "steps": lines(section(workflow.body, "Flow")),
                 "gates": [
                     *lines(section(workflow.body, "Feedback loops")),

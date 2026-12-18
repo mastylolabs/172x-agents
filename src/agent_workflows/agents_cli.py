@@ -5,9 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 import sys
-import tomllib
 from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, cast
@@ -18,10 +16,11 @@ from .codex import launch_codex
 from .host_skills import (
     active_workflow,
     default_host_home,
+    host_executable,
     host_name,
     install_host,
+    install_portable,
     installed_capability_ids,
-    item_support_paths,
     launch_host,
     select_workflow,
     uninstall_host,
@@ -29,24 +28,20 @@ from .host_skills import (
 )
 from .library import (
     LibraryError,
-    agent_domain,
     domains,
     find_item,
     find_workflow,
-    load_evaluation_fixtures,
     load_library,
-    load_project_workflows,
     load_workflows,
     validate_library,
 )
 from .profiles import (
     SUPPORTED_HOSTS,
-    SUPPORTED_LANGUAGES,
     ProjectProfile,
+    active_gate_commands,
     capability_rows,
     default_profile,
     ensure_activation_is_locally_ignored,
-    host_executable,
     language_tools,
     load_profile,
     prerequisite_rows,
@@ -69,6 +64,25 @@ from .providers.config import (
     shared_project_config_path,
     write_local_project_config,
 )
+from .refresh import (
+    RefreshError,
+    ToolLocations,
+    find_refresh_source,
+    install_editable_with_recovery,
+    is_self_refresh,
+    resolve_tool_locations,
+    run_host_skill_install,
+    schedule_self_refresh,
+)
+from .resources import (
+    DEFAULT_MAX_PRODUCT_GB,
+    DEFAULT_MAX_WORKTREES,
+    DEFAULT_MIN_FREE_GB,
+    check_resources,
+    gate_digest,
+    recommended_env,
+    resources_ok,
+)
 
 
 def host_completions(incomplete: str) -> list[str]:
@@ -80,8 +94,8 @@ def _workflow_hint(host: str, workflow_id: str, name: str) -> str:
         return f"In Codex, select 172X · {name.removesuffix(' Workflow')} from /skills."
     if host == "claude":
         return f"In Claude Code, invoke /172x-{workflow_id}."
-    if host == "cursor":
-        return f"In Cursor Agent chat, invoke /172x-{workflow_id}."
+    if host == "antigravity":
+        return f"In Antigravity, activate the 172x-{workflow_id} skill."
     return f"In Gemini CLI, ask to activate the 172x-{workflow_id} skill."
 
 
@@ -132,9 +146,13 @@ uninstall_app = typer.Typer(help="Remove global 172X Forge capabilities from a s
 github_app = typer.Typer(
     help="Inspect guarded dev-loop pull-request gates and perform guarded merges."
 )
+resources_app = typer.Typer(
+    help="Check disk/worktree budgets, shared build-cache env, and gate digests."
+)
 app.add_typer(install_app, name="install")
 app.add_typer(uninstall_app, name="uninstall")
 app.add_typer(github_app, name="github")
+app.add_typer(resources_app, name="resources")
 
 
 def _target(target: Path | None) -> Path:
@@ -255,88 +273,43 @@ def merge_pull_request(target: Path, pr_number: int) -> tuple[MergeGate, bool]:
 
 def _refresh_source(start: Path) -> Path:
     """Find the nearest 172X Agents checkout containing the canonical project metadata."""
-    candidate = start.expanduser().resolve()
-    if candidate.is_file():
-        candidate = candidate.parent
-    for directory in (candidate, *candidate.parents):
-        metadata_path = directory / "pyproject.toml"
-        if not metadata_path.is_file():
-            continue
-        try:
-            metadata = tomllib.loads(metadata_path.read_text(encoding="utf-8"))
-        except (OSError, tomllib.TOMLDecodeError) as error:
-            raise LibraryError(f"invalid project metadata: {metadata_path}") from error
-        project = metadata.get("project")
-        if isinstance(project, dict) and project.get("name") == "172x-agents":
-            return directory
-    raise LibraryError(
-        "agents refresh must run inside a local 172x-agents checkout; "
-        "use --source PATH to specify one"
-    )
+    try:
+        return find_refresh_source(start)
+    except RefreshError as error:
+        raise LibraryError(str(error)) from error
 
 
-def _refresh_editable_cli(source: Path) -> Path:
-    """Replace the user-level CLI tool and return its exact installed executable."""
-    uv = shutil.which("uv")
-    if uv is None:
-        raise LibraryError("agents refresh requires 'uv' on PATH")
-    completed = subprocess.run(
-        [uv, "tool", "install", "--editable", str(source), "--force"],
-        cwd=source,
-        shell=False,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if completed.returncode != 0:
-        detail = completed.stderr.strip() or completed.stdout.strip() or "unknown uv error"
-        raise LibraryError(f"editable CLI refresh failed: {detail}")
-    bin_directory = subprocess.run(
-        [uv, "tool", "dir", "--bin"],
-        cwd=source,
-        shell=False,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if bin_directory.returncode != 0:
-        detail = bin_directory.stderr.strip() or bin_directory.stdout.strip() or "unknown uv error"
-        raise LibraryError(f"could not locate refreshed CLI: {detail}")
-    raw_directory = bin_directory.stdout.strip()
-    if not raw_directory:
-        raise LibraryError("could not locate refreshed CLI: uv returned an empty bin directory")
-    executable = Path(raw_directory).expanduser()
-    if not executable.is_absolute():
-        executable = source / executable
-    executable = executable / "agents"
-    if not executable.is_file() or not os.access(executable, os.X_OK):
-        raise LibraryError(f"refreshed agents executable is unavailable: {executable}")
-    return executable
+def _try_resolve_tool_locations(source: Path) -> ToolLocations | None:
+    """Resolve uv tool directories when uv is available without failing dry-runs."""
+    try:
+        return resolve_tool_locations(source)
+    except RefreshError:
+        return None
+
+
+def _refresh_editable_cli(source: Path, *, locations: ToolLocations | None = None) -> Path:
+    """Replace the user-level CLI tool safely and return its exact installed executable."""
+    try:
+        resolved = locations or resolve_tool_locations(source)
+        if is_self_refresh(resolved):
+            raise RefreshError(
+                "cannot replace the active uv tool environment while its executable is running; "
+                "run 'agents refresh' to hand off safely after process exit"
+            )
+        return install_editable_with_recovery(source, resolved)
+    except RefreshError as error:
+        raise LibraryError(str(error)) from error
 
 
 def _refresh_host_skills(executable: Path, source: Path, home: Path, host: str) -> str:
     """Install skills in a fresh process imported from the newly refreshed checkout."""
-    environment = os.environ.copy()
-    variable = {
-        "codex": "CODEX_HOME",
-        "claude": "CLAUDE_CONFIG_DIR",
-        "gemini": "GEMINI_CLI_HOME",
-        "cursor": "CURSOR_CONFIG_DIR",
-    }[host]
-    environment[variable] = str(home.parent if host == "gemini" else home)
-    completed = subprocess.run(
-        [str(executable), "install", host, "--force"],
-        cwd=source,
-        env=environment,
-        shell=False,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if completed.returncode != 0:
-        detail = completed.stderr.strip() or completed.stdout.strip() or "unknown agents error"
-        raise LibraryError(f"{host_name(host)} skill refresh failed: {detail}")
-    return completed.stdout.strip()
+    try:
+        return run_host_skill_install(executable, source, home, host)
+    except RefreshError as error:
+        message = str(error).replace(
+            f"{host} skill refresh failed:", f"{host_name(host)} skill refresh failed:", 1
+        )
+        raise LibraryError(message) from error
 
 
 def _refresh_codex_skills(executable: Path, source: Path, home: Path) -> str:
@@ -350,7 +323,7 @@ def refresh(
         str,
         typer.Option(
             "--host",
-            help="Host: codex, claude, gemini, or cursor.",
+            help="Host: codex, antigravity, claude, or gemini.",
             autocompletion=host_completions,
         ),
     ] = "codex",
@@ -373,10 +346,26 @@ def refresh(
         checkout = _refresh_source(source or Path.cwd())
         name = host_name(host)
         home = default_host_home(host)
+        locations = _try_resolve_tool_locations(checkout)
+        self_refresh = locations is not None and is_self_refresh(locations)
         if dry_run:
             typer.echo(f"Source: {checkout}")
             typer.echo("Would refresh the editable 'agents' CLI with uv.")
+            if self_refresh:
+                typer.echo(
+                    "Refresh mode: post-exit detached worker handoff (active uv tool executable)."
+                )
             typer.echo(f"Would refresh global {name} skills under: {home}")
+            return
+        if self_refresh and locations is not None:
+            scheduled = schedule_self_refresh(checkout, locations, host=host, home=home)
+            typer.echo(f"Source: {checkout}")
+            typer.echo(
+                "Editable 'agents' CLI: scheduled post-exit refresh "
+                f"(worker PID {scheduled.worker_pid})"
+            )
+            typer.echo(f"Global {name} skills will refresh after this process exits under: {home}")
+            typer.echo(f"Status log: {scheduled.log_path}")
             return
         executable = _refresh_editable_cli(checkout)
         skill_output = (
@@ -384,7 +373,7 @@ def refresh(
             if host == "codex"
             else _refresh_host_skills(executable, checkout, home, host)
         )
-    except LibraryError as error:
+    except (LibraryError, RefreshError) as error:
         _operational_error(str(error))
     typer.echo(f"Source: {checkout}")
     typer.echo("Editable 'agents' CLI: refreshed")
@@ -409,7 +398,7 @@ def install(
     """Install Forge globally once, then activate language contexts per project."""
     if ctx.invoked_subcommand is not None:
         return
-    typer.echo("Run: agents install codex|claude|gemini|cursor")
+    typer.echo("Run: agents install codex|antigravity|claude|gemini|portable")
 
 
 @app.callback(context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
@@ -419,7 +408,7 @@ def agents(
         str,
         typer.Option(
             "--host",
-            help="Host: codex, claude, gemini, or cursor.",
+            help="Host: codex, antigravity, claude, or gemini.",
             autocompletion=host_completions,
         ),
     ] = "codex",
@@ -484,9 +473,9 @@ def agents(
 
 
 @install_app.command("codex")
+@install_app.command("antigravity")
 @install_app.command("claude")
 @install_app.command("gemini")
-@install_app.command("cursor")
 def install_host_command(
     ctx: typer.Context,
     dry_run: Annotated[
@@ -519,10 +508,50 @@ def install_host_command(
         typer.echo("No files written.")
 
 
+@install_app.command("portable")
+def install_portable_command(
+    target: Annotated[
+        Path | None,
+        typer.Option(
+            "--target",
+            help="Workspace directory receiving `.agents/skills/172x-*`.",
+            file_okay=False,
+            dir_okay=True,
+        ),
+    ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Print the portable install plan without writing files."),
+    ] = False,
+    force: Annotated[
+        bool,
+        typer.Option("--force", help="Replace conflicting 172X-managed portable skill files."),
+    ] = False,
+    only: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--only",
+            help="Repeat a bundled agent or workflow ID to install only those capabilities.",
+        ),
+    ] = None,
+) -> None:
+    """Install a cross-host portable `.agents/skills/` bundle inside a workspace."""
+    workspace = _target(target)
+    try:
+        plan = install_portable(workspace, dry_run=dry_run, force=force, only=tuple(only or ()))
+    except LibraryError as error:
+        _operational_error(str(error))
+    typer.echo(f"Portable workspace: {workspace}")
+    for action, path, _ in plan:
+        typer.echo(f"{action} {path.as_posix()}")
+    if dry_run:
+        typer.echo("No files written.")
+
+
 @uninstall_app.command("codex")
+@uninstall_app.command("antigravity")
 @uninstall_app.command("claude")
 @uninstall_app.command("gemini")
-@uninstall_app.command("cursor")
 def uninstall_host_command(
     ctx: typer.Context,
     dry_run: Annotated[
@@ -561,17 +590,14 @@ def activate(
         str,
         typer.Option(
             "--host",
-            help="Host: codex, claude, gemini, or cursor.",
+            help="Host: codex, antigravity, claude, or gemini.",
             autocompletion=host_completions,
         ),
     ] = "codex",
     language: Annotated[
         str,
         typer.Argument(
-            help=(
-                "Language profile for this project path; supported: "
-                f"{', '.join(SUPPORTED_LANGUAGES)}."
-            )
+            help="Language profile for this project path; Python and Rust are supported."
         ),
     ] = "python",
     path: Annotated[
@@ -845,7 +871,7 @@ def list_agents(
         str,
         typer.Option(
             "--host",
-            help="Host: codex, claude, gemini, or cursor.",
+            help="Host: codex, antigravity, claude, or gemini.",
             autocompletion=host_completions,
         ),
     ] = "codex",
@@ -856,10 +882,95 @@ def list_agents(
     except LibraryError as error:
         _operational_error(str(error))
     current_ids = installed_capability_ids(home, host=host)
-    typer.echo(f"{'ID':<25} {'NAME':<34} INSTALLED")
+    typer.echo(f"{'ID':<22} {'NAME':<26} {'TIER':<10} INSTALLED")
     for agent in load_library("agents"):
         current = agent.id in current_ids
-        typer.echo(f"{agent.id:<25} {agent.name:<34} {'yes' if current else 'no'}")
+        typer.echo(
+            f"{agent.id:<22} {agent.name:<26} {agent.model_tier:<10} {'yes' if current else 'no'}"
+        )
+
+
+@resources_app.command("check")
+def resources_check(
+    target: Annotated[
+        Path | None,
+        typer.Option(
+            "--target", help="Project directory to inspect.", file_okay=False, dir_okay=True
+        ),
+    ] = None,
+    min_free_gb: Annotated[
+        float,
+        typer.Option("--min-free-gb", min=0.0, help="Minimum required free disk space in GB."),
+    ] = DEFAULT_MIN_FREE_GB,
+    max_product_gb: Annotated[
+        float,
+        typer.Option("--max-product-gb", min=0.0, help="Maximum local build/temp footprint in GB."),
+    ] = DEFAULT_MAX_PRODUCT_GB,
+    max_worktrees: Annotated[
+        int,
+        typer.Option("--max-worktrees", min=1, help="Maximum allowed active Git worktrees."),
+    ] = DEFAULT_MAX_WORKTREES,
+) -> None:
+    """Check disk headroom, worktree count/placement, and local build footprint read-only."""
+    try:
+        checks = check_resources(
+            _target(target),
+            min_free_gb=min_free_gb,
+            max_product_gb=max_product_gb,
+            max_worktrees=max_worktrees,
+        )
+    except LibraryError as error:
+        _operational_error(str(error))
+    for check in checks:
+        label = "OK" if check.ok else ("WARN" if check.advisory else "FAIL")
+        typer.echo(f"{check.name}: {label} ({check.detail})")
+    if not resources_ok(checks):
+        raise typer.Exit(1)
+
+
+@resources_app.command("env")
+def resources_env(
+    language: Annotated[
+        str,
+        typer.Option("--language", help="Language profile: rust or python."),
+    ] = "rust",
+    shell: Annotated[
+        str,
+        typer.Option("--shell", help="Shell syntax: posix or powershell."),
+    ] = "posix",
+    shared_root: Annotated[
+        Path | None,
+        typer.Option("--shared-root", help="Shared cache root directory.", file_okay=False),
+    ] = None,
+) -> None:
+    """Print copy-pasteable environment variables for shared low-footprint build caches."""
+    try:
+        typer.echo(recommended_env(language, shell=shell, shared_root=shared_root))
+    except LibraryError as error:
+        _operational_error(str(error))
+
+
+@resources_app.command("gate-digest")
+def resources_gate_digest(
+    target: Annotated[
+        Path | None,
+        typer.Option("--target", help="Git project directory.", file_okay=False, dir_okay=True),
+    ] = None,
+) -> None:
+    """Compute a deterministic fingerprint of the current Git tree and active gate commands."""
+    project = _target(target)
+    commands: tuple[tuple[str, ...], ...] = ()
+    try:
+        profile = load_profile(project)
+        commands = active_gate_commands(project, profile)
+    except LibraryError:
+        commands = ()
+    try:
+        digest, is_clean = gate_digest(project, commands)
+    except LibraryError as error:
+        _operational_error(str(error))
+    typer.echo(f"Digest: {digest}")
+    typer.echo(f"Tree:   {'clean' if is_clean else 'dirty'}")
 
 
 @app.command("domains")
@@ -908,104 +1019,29 @@ def workflows(
         typer.echo(f"{workflow.id:<22} {workflow.name:<40} {workflow.description}")
 
 
-def capability_id_completions(incomplete: str) -> list[tuple[str, str]]:
-    """Complete bundled workflow and specialist IDs without writes or network calls."""
-    normalized = incomplete.casefold()
-    items = (*load_library("workflows"), *load_library("agents"))
-    return [
-        (item.id, item.description) for item in items if item.id.casefold().startswith(normalized)
-    ]
-
-
 @app.command("show")
 def show(
-    capability_id: Annotated[
+    workflow_id: Annotated[
         str,
         typer.Argument(
-            metavar="CAPABILITY_ID",
-            help="Bundled agent, bundled workflow, or project-owned workflow ID.",
-            autocompletion=capability_id_completions,
+            help="Bundled or project-owned workflow ID.",
+            autocompletion=workflow_id_completions,
         ),
     ],
     target: Annotated[
         Path | None,
         typer.Option(
-            "--target",
-            help="Project whose custom workflows to include.",
-            file_okay=False,
-            dir_okay=True,
+            "--target", help="Project whose workflow to show.", file_okay=False, dir_okay=True
         ),
     ] = None,
 ) -> None:
-    """Show a canonical agent or workflow Markdown contract and its support footprint."""
-    project = _target(target)
-    item = None
-    is_agent = False
+    """Show bundled or project-owned workflow Markdown without frontmatter."""
     try:
-        item = find_workflow(project, capability_id)
-    except LibraryError as workflow_error:
-        if "unknown workflow ID" not in str(workflow_error):
-            _operational_error(str(workflow_error))
-        try:
-            item = find_item("agents", capability_id)
-            is_agent = True
-        except LibraryError as error:
-            available = ", ".join(
-                [
-                    *(wf.id for wf in load_workflows(project)),
-                    *(ag.id for ag in load_library("agents")),
-                ]
-            )
-            raise typer.BadParameter(
-                f"unknown capability ID {capability_id!r}; available: {available}",
-                param_hint="CAPABILITY_ID",
-            ) from error
-    words = len(item.body.split())
-    support = item_support_paths(item)
-    if is_agent:
-        fixture = next(f for f in load_evaluation_fixtures() if f.agent_id == item.id)
-        meta = (
-            f"Specialist · Domain: {agent_domain(item)} · v{item.version} · "
-            f"~{words} words · {len(support)} conditional support file(s) · "
-            f"{len(fixture.cases)} eval cases"
-        )
-    else:
-        meta = (
-            f"Workflow · v{item.version} · ~{words} words · "
-            f"{len(support)} conditional support file(s)"
-        )
-    typer.echo(f"{item.name} ({item.id})\n{item.description}\n{meta}\n")
-    if support:
-        typer.echo(f"Conditional support: {', '.join(support)}\n")
-    typer.echo(item.body, nl=False)
-
-
-@app.command("validate")
-def validate(
-    target: Annotated[
-        Path | None,
-        typer.Option(
-            "--target",
-            help="Optional project directory whose .172x/workflows/ files should also be validated.",
-            file_okay=False,
-            dir_okay=True,
-        ),
-    ] = None,
-) -> None:
-    """Deterministically validate the canonical library and any local project workflows."""
-    project = _target(target)
-    try:
-        bundled_agents, bundled_workflows = validate_library()
-        fixtures = load_evaluation_fixtures()
-        project_workflows = load_project_workflows(project)
-        load_workflows(project)
+        workflow = find_workflow(_target(target), workflow_id)
     except LibraryError as error:
-        _operational_error(str(error))
-    eval_cases = sum(len(fixture.cases) for fixture in fixtures)
-    typer.echo(
-        f"Library valid: {len(bundled_agents)} agents · {len(bundled_workflows)} bundled workflows"
-        f" · {len(project_workflows)} project workflows · {eval_cases} evaluation cases"
-    )
+        raise typer.BadParameter(str(error), param_hint="WORKFLOW_ID") from error
+    typer.echo(f"{workflow.name} ({workflow.id})\n{workflow.description}\n")
+    typer.echo(workflow.body, nl=False)
 
 
 @app.command("doctor")
@@ -1070,8 +1106,7 @@ def doctor(
         typer.echo(
             f"Workflow skill:   MISSING OR OUTDATED; run: agents install {host} --only {active}"
         )
-    executable = host_executable(host)
-    executable_ok = shutil.which(executable) is not None
+    executable_ok = shutil.which(host_executable(host)) is not None
     typer.echo(f"{name} executable: {'OK' if executable_ok else 'NOT FOUND'}")
     prerequisite_ok = True
     if profile is not None:

@@ -12,11 +12,14 @@ export interface Domain {
   description: string
 }
 
+export type ModelTier = 'fast' | 'standard' | 'deep'
+
 export interface Agent {
   slug: string
   name: string
   domain: DomainSlug
   kind: 'Specialist'
+  modelTier: ModelTier
   summary: string // one sentence
   useWhen: string
   doNotUseWhen: string
@@ -24,9 +27,6 @@ export interface Agent {
   reviewed: boolean
   reviewedBasis: 'editorial-canonical-contract'
   evidenceRequired: boolean
-  coreWords: number
-  supportFiles: string[]
-  evalCases: number
   // detail sections
   receive: string[]
   qualityBar: string[]
@@ -46,8 +46,6 @@ export interface Workflow {
   name: string
   outcome: string
   summary: string
-  coreWords: number
-  supportFiles: string[]
   steps: string[]
   gates: string[]
   agents: string[] // agent slugs

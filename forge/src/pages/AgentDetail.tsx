@@ -55,7 +55,7 @@ export default function AgentDetail({ agent }: { agent: Agent }) {
             </CapabilityBadge>
           )}
           <CapabilityBadge tone="default" icon={<CheckIcon width={12} height={12} />}>
-            Codex · Claude Code · Gemini CLI · Cursor
+            Codex · Antigravity · Claude Code · Gemini CLI
           </CapabilityBadge>
         </div>
         {agent.reviewed && agent.reviewedBasis === 'editorial-canonical-contract' && (
@@ -95,26 +95,6 @@ export default function AgentDetail({ agent }: { agent: Agent }) {
             <Section title="Boundaries">
               <BulletList items={agent.boundaries} muted />
             </Section>
-
-            {agent.supportFiles.length > 0 && (
-              <Section title="Conditional support loaded on demand">
-                <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-                  Core prompt is ~{agent.coreWords} words with {agent.evalCases} versioned
-                  evaluation scenarios. Deeper references and deliverable templates are included in
-                  focused installs and loaded only when activated:
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {agent.supportFiles.map((path) => (
-                    <code
-                      key={path}
-                      className="rounded-lg border border-border bg-muted/60 px-2.5 py-1 font-mono text-[12px] text-foreground/85"
-                    >
-                      {path}
-                    </code>
-                  ))}
-                </div>
-              </Section>
-            )}
 
             {usedIn.length > 0 && (
               <Section title="Used in workflows">

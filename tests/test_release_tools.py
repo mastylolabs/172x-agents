@@ -1,10 +1,12 @@
 import importlib.util
 import json
 import os
+import shutil
 import stat
 import subprocess
 import tarfile
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -24,6 +26,62 @@ def _load_script(name: str):
 
 package_release = _load_script("package_release")
 release_manifest = _load_script("release_manifest")
+
+
+def _posix_shell() -> Path:
+    """Find an installed POSIX shell; never fall back to WindowsApps' WSL launcher."""
+    if os.name == "nt":
+        git = shutil.which("git")
+        if git is not None:
+            shell = Path(git).resolve().parents[1] / "usr/bin/sh.exe"
+            if shell.is_file():
+                return shell
+        for variable, subdirectory in (
+            ("ProgramFiles", "Git"),
+            ("ProgramFiles(x86)", "Git"),
+            ("LOCALAPPDATA", "Programs/Git"),
+        ):
+            root = os.environ.get(variable)
+            if root:
+                shell = Path(root) / subdirectory / "usr/bin/sh.exe"
+                if shell.is_file():
+                    return shell
+        pytest.fail("POSIX installer tests require an existing Git for Windows sh.exe")
+    shell_path = shutil.which("sh")
+    if shell_path is None:
+        pytest.fail("POSIX installer tests require an existing sh executable")
+    return Path(shell_path)
+
+
+@dataclass(frozen=True, slots=True)
+class PosixInstaller:
+    shell: Path
+    script: Path
+    environment: dict[str, str]
+
+    def run(self, *arguments: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [str(self.shell), self.script.as_posix(), *arguments],
+            env=self.environment,
+            check=check,
+            capture_output=True,
+            text=True,
+        )
+
+
+@pytest.fixture
+def installer() -> PosixInstaller:
+    shell = _posix_shell()
+    env = os.environ.copy()
+    env.pop("AGENTS_172X_RELEASE_BASE_URL", None)
+    env.pop("AGENTS_172X_INSTALL_PREFIX", None)
+    if os.name == "nt":
+        # Git's grep, tar, curl, and checksum tools are needed only by these child processes.
+        git_root = shell.parents[2]
+        env["PATH"] = os.pathsep.join(
+            (str(shell.parent), str(git_root / "mingw64/bin"), env.get("PATH", ""))
+        )
+    return PosixInstaller(shell, ROOT / "install.sh", env)
 
 
 def _executable(path: Path) -> Path:
@@ -94,93 +152,56 @@ def test_manifest_rejects_checksum_changes(tmp_path: Path) -> None:
         release_manifest.verify_manifest(manifest_path, release)
 
 
-def test_installers_support_pinned_dry_run() -> None:
-    env = os.environ.copy()
-    env.pop("AGENTS_172X_RELEASE_BASE_URL", None)
-    result = subprocess.run(
-        [
-            "sh",
-            str(ROOT / "install.sh"),
-            "--version",
-            "v0.1.0",
-            "--target",
-            "linux-x64",
-            "--dry-run",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+def test_installers_support_pinned_dry_run(installer: PosixInstaller) -> None:
+    result = installer.run("--version", "v0.1.0", "--target", "linux-x64", "--dry-run")
     assert "agents-linux-x64.tar.gz" in result.stdout
     assert "v0.1.0" in result.stdout
     assert "github.com/mastylolabs/172x-agents/releases/download" in result.stdout
 
 
-def test_install_sh_defaults_to_latest_stable_release() -> None:
-    env = os.environ.copy()
-    env.pop("AGENTS_172X_RELEASE_BASE_URL", None)
-    result = subprocess.run(
-        [
-            "sh",
-            str(ROOT / "install.sh"),
-            "--target",
-            "linux-x64",
-            "--dry-run",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+def test_install_sh_defaults_to_latest_stable_release(installer: PosixInstaller) -> None:
+    result = installer.run("--target", "linux-x64", "--dry-run")
     assert "releases/latest/download/agents-linux-x64.tar.gz" in result.stdout
 
 
-def test_install_sh_requires_version_for_custom_release_root() -> None:
-    result = subprocess.run(
-        [
-            "sh",
-            str(ROOT / "install.sh"),
-            "--base-url",
-            "https://example.test/releases",
-            "--dry-run",
-        ],
+def test_install_sh_requires_version_for_custom_release_root(installer: PosixInstaller) -> None:
+    result = installer.run(
+        "--base-url",
+        "https://example.test/releases",
+        "--dry-run",
         check=False,
-        capture_output=True,
-        text=True,
     )
     assert result.returncode != 0
     assert "--version is required with a custom --base-url" in result.stderr
 
 
-def test_install_sh_verifies_and_installs_local_fixture(tmp_path: Path) -> None:
+def test_install_sh_verifies_and_installs_local_fixture(
+    tmp_path: Path, installer: PosixInstaller
+) -> None:
     release_root = tmp_path / "releases"
     binary = _executable(tmp_path / "fixture-agents")
     package_release.package(binary, "linux-x64", release_root / "v0.1.0")
     prefix = tmp_path / "prefix"
 
-    subprocess.run(
-        [
-            "sh",
-            str(ROOT / "install.sh"),
-            "--version",
-            "v0.1.0",
-            "--target",
-            "linux-x64",
-            "--base-url",
-            release_root.as_uri(),
-            "--prefix",
-            str(prefix),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
+    installer.run(
+        "--version",
+        "v0.1.0",
+        "--target",
+        "linux-x64",
+        "--base-url",
+        release_root.as_uri(),
+        "--prefix",
+        prefix.as_posix(),
     )
     assert (prefix / "bin/agents").read_bytes() == binary.read_bytes()
 
 
-def test_install_sh_has_valid_posix_syntax() -> None:
-    subprocess.run(["sh", "-n", str(ROOT / "install.sh")], check=True)
+def test_install_sh_has_valid_posix_syntax(installer: PosixInstaller) -> None:
+    subprocess.run(
+        [str(installer.shell), "-n", installer.script.as_posix()],
+        env=installer.environment,
+        check=True,
+    )
 
 
 def test_invalid_manifest_version_is_rejected(tmp_path: Path) -> None:
@@ -203,12 +224,7 @@ def test_manifest_rejects_inconsistent_artifact_metadata(tmp_path: Path) -> None
         release_manifest.verify_manifest(manifest_path, release)
 
 
-def test_install_sh_rejects_non_semver_version() -> None:
-    result = subprocess.run(
-        ["sh", str(ROOT / "install.sh"), "--version", "v1x.2.3", "--dry-run"],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+def test_install_sh_rejects_non_semver_version(installer: PosixInstaller) -> None:
+    result = installer.run("--version", "v1x.2.3", "--dry-run", check=False)
     assert result.returncode != 0
     assert "version must look like" in result.stderr

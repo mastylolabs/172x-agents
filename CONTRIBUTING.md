@@ -54,8 +54,8 @@ When adding or changing an agent:
    approval/deployment claims.
 8. Increment the scalar agent `version` for a material contract change and update the matching
    `evaluations/v1/cases/<agent-id>.toml` `agent_version`. Keep all six scenario categories complete.
-9. Run deterministic validation (`agents validate` and `uv run pytest`) and regenerate Forge only
-   through `scripts/generate_forge_catalog.py` or `npm run catalog`.
+9. Run deterministic validation and regenerate Forge only through
+   `scripts/generate_forge_catalog.py` or `npm run catalog`.
 
 The shared rubric and manual protocol live in `src/agent_workflows/library/evaluations/v1/`.
 Repository tests verify structure, paths, versions, fixture coverage, and catalog projection; they
@@ -87,6 +87,18 @@ uv pip install --python "$package_venv/bin/python" dist/*.whl
 
 Run focused checks while working, but do not describe an omitted final command as a pass. Generated
 Forge catalog data must come from `npm run catalog` or `npm run build`, never a manual JSON edit.
+
+On Windows, use the existing Git for Windows installation for POSIX installer tests. The test
+harness finds Git's `usr/bin/sh.exe` and adds its shell utilities and `mingw64/bin` only to the
+installer child process PATH. It does not use the WindowsApps WSL launcher or change the user's
+PATH. A missing shell fails these tests rather than skipping them. Use the existing environment
+with `uv run --no-sync` when dependencies have already been installed from the frozen lockfile.
+
+Symlink-specific tests attempt real directory symlinks. If the OS denies creation (including
+Windows error 1314 without Developer Mode or the required privilege), pytest reports those cases
+as skipped with the reason. Modified-file conflict and unrelated-file preservation tests still
+run. Run the symlink cases on a capable host to verify real link refusal; production protections
+apply even with `--force` and are never relaxed by the fixture.
 
 ## Pull requests
 

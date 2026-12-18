@@ -1,4 +1,4 @@
-"""Deterministic native skill installation and launch for supported coding hosts."""
+"""Deterministic, portable native skill installation and launch for coding hosts."""
 
 from __future__ import annotations
 
@@ -13,94 +13,56 @@ from pathlib import Path
 from typing import Literal
 
 from .library import LibraryError, LibraryItem, find_item, load_library
-from .profiles import SUPPORTED_HOSTS, ensure_activation_is_locally_ignored, host_executable
+from .profiles import SUPPORTED_HOSTS, ensure_activation_is_locally_ignored
 
 Action = Literal["CREATE", "UNCHANGED", "CONFLICT", "REPLACE", "DELETE"]
 
+_HOST_LABELS = {
+    "codex": "Codex",
+    "antigravity": "Antigravity",
+    "claude": "Claude Code",
+    "gemini": "Gemini CLI",
+}
+_CLAUDE_MODELS = {"fast": "haiku", "standard": "sonnet", "deep": "opus"}
 
-def host_name(host: str) -> str:
-    """Validate one concrete supported host and return its display name."""
-    if host not in SUPPORTED_HOSTS:
-        raise LibraryError(f"unsupported host: {host}; supported: {', '.join(SUPPORTED_HOSTS)}")
-    return {
-        "codex": "Codex",
-        "claude": "Claude Code",
-        "gemini": "Gemini CLI",
-        "cursor": "Cursor",
-    }[host]
-
-
-def default_host_home(host: str = "codex") -> Path:
-    """Resolve native user storage; Gemini's override is the parent of `.gemini`."""
-    host_name(host)
-    if host == "gemini":
-        return Path(os.environ.get("GEMINI_CLI_HOME") or Path.home()).expanduser() / ".gemini"
-    variable = {
-        "codex": "CODEX_HOME",
-        "claude": "CLAUDE_CONFIG_DIR",
-        "cursor": "CURSOR_CONFIG_DIR",
-    }[host]
-    return Path(os.environ.get(variable) or Path.home() / f".{host}").expanduser()
-
-
-def _project_skill(contents: bytes, host: str) -> bytes:
-    """Adapt only native wrapper instructions, keeping canonical sources byte-identical."""
-    host_name(host)
-    if host == "codex":
-        return contents
-    root = {
-        "claude": "${CLAUDE_CONFIG_DIR:-$HOME/.claude}",
-        "gemini": "${GEMINI_CLI_HOME:-$HOME}/.gemini",
-        "cursor": "${CURSOR_CONFIG_DIR:-$HOME/.cursor}",
-    }[host]
-    return (
-        contents.decode()
-        .replace("$CODEX_HOME", root)
-        .replace("global Codex skills", f"global {host_name(host)} skills")
-        .replace("`.codex/config.toml`", "host settings")
-        .encode()
-    )
-
-
-def _coordinator_skill(host: str) -> bytes:
-    contents = _resource_bytes(("codex", "SKILL.md"))
-    if host == "codex":
-        return contents
-    invocation = "/172x-agents" if host in {"claude", "cursor"} else "Use the 172x-agents skill to"
-    text = contents.decode().replace("name: 172x\n", "name: 172x-agents\n")
-    text = text.replace("specialist Codex agents", f"specialist {host_name(host)} agents")
-    text = text.replace("$172x", invocation)
-    text = text.replace(
-        "matching 172X custom agent",
-        "host-native agent supplied with the matching canonical 172X role",
-    )
-    text = text.replace(
-        "use `/skills` and choose a dedicated `172X · …` workflow or specialist skill instead.",
-        "invoke `/172x-<capability-id>` instead."
-        if host in {"claude", "cursor"}
-        else "ask Gemini to activate the dedicated `172x-<capability-id>` skill instead.",
-    )
-    requirements = _resource_bytes(("hosts", "requirements.md")).decode()
-    text = text.replace("## Commands\n", f"{requirements}\n## Commands\n")
-    return text.encode()
-
-
-_RENAMED_AGENT_IDS = (
+_LEGACY_SKILL_IDS = (
     "backend-architecture",
+    "backend-engineer",
     "backend-implementation",
     "backend-review",
+    "backend-reviewer",
     "brief",
+    "brief-author",
     "coding",
     "design-architecture-review",
+    "design-architecture-reviewer",
     "discovery",
+    "discovery-specialist",
+    "frontend-engineer",
     "frontend-implementation",
     "frontend-review",
+    "frontend-reviewer",
+    "idea-to-build",
+    "idea-to-product",
     "market-research",
+    "market-researcher",
+    "operational-readiness-reviewer",
     "pr-review",
+    "pr-reviewer",
+    "principal-architect",
+    "principal-codebase-reviewer",
+    "principal-engineer",
+    "principal-infrastructure-architect",
     "product-specification",
+    "product-specification-specialist",
     "qa",
+    "qa-engineer",
     "security-review",
+    "security-reviewer",
+    "technical-feasibility",
+    "threat-modeling-specialist",
     "ux-ui-design",
+    "ux-ui-designer",
 )
 _SUPPORT_PATH = re.compile(
     r"(?<![a-z0-9_./-])"
@@ -109,9 +71,51 @@ _SUPPORT_PATH = re.compile(
 )
 
 
+def host_name(host: str) -> str:
+    """Validate one concrete supported host and return its display name."""
+    if host not in SUPPORTED_HOSTS:
+        raise LibraryError(f"unsupported host: {host}; supported: {', '.join(SUPPORTED_HOSTS)}")
+    return _HOST_LABELS[host]
+
+
+def host_executable(host: str) -> str:
+    """Return the local CLI executable name for a supported host."""
+    host_name(host)
+    return "agy" if host == "antigravity" else host
+
+
+def default_host_home(host: str = "codex") -> Path:
+    """Resolve native user customization home for each supported host."""
+    host_name(host)
+    if host == "antigravity":
+        override = os.environ.get("ANTIGRAVITY_HOME")
+        return (
+            Path(override).expanduser()
+            if override
+            else (Path.home() / ".gemini" / "config").expanduser()
+        )
+    if host == "gemini":
+        return Path(os.environ.get("GEMINI_CLI_HOME") or Path.home()).expanduser() / ".gemini"
+    variable = "CODEX_HOME" if host == "codex" else "CLAUDE_CONFIG_DIR"
+    return Path(os.environ.get(variable) or Path.home() / f".{host}").expanduser()
+
+
 def _resource_bytes(parts: tuple[str, ...]) -> bytes:
     resource = resources.files("agent_workflows").joinpath("library", *parts)
     return resource.read_bytes()
+
+
+def _coordinator_skill(host: str) -> bytes:
+    contents = _resource_bytes(("codex", "SKILL.md"))
+    text = contents.decode("utf-8").replace("\r\n", "\n")
+    if host == "codex":
+        return contents
+    text = text.replace("name: 172x\n", "name: 172x-agents\n")
+    requirements = (
+        _resource_bytes(("hosts", "requirements.md")).decode("utf-8").replace("\r\n", "\n")
+    )
+    text = text.replace("## Commands\n", f"{requirements}\n## Commands\n")
+    return text.encode("utf-8")
 
 
 def _skill_metadata(display_name: str, description: str, default_prompt: str) -> bytes:
@@ -124,49 +128,74 @@ def _skill_metadata(display_name: str, description: str, default_prompt: str) ->
 
 
 def _agent_skill(agent: LibraryItem) -> bytes:
-    """Render one direct-use native Codex skill backed by canonical agent Markdown."""
+    """Render one portable direct-use specialist skill using relative links."""
     skill_name = f"172x-{agent.id}"
     title = agent.name.removesuffix(" Agent")
+    tier_note = f" Recommended model tier: `{agent.model_tier}`." if agent.model_tier else ""
     return (
         f"---\nname: {skill_name}\ndescription: {json.dumps(f'172X {title}: {agent.description}')}\n---\n\n"
         f"# 172X · {title}\n\n"
-        "You are using this 172X specialist directly, not running a workflow. Before responding, read "
-        f"`$CODEX_HOME/skills/172x-agents/references/agents/{agent.relative_path}` completely and apply its "
-        "instructions to the user's current request. Resolve any `references/` or `assets/` path named "
-        "there within `$CODEX_HOME/skills/172x-agents/`. Deliver that specialist's observable result and "
-        "honor its evidence, handoff, and boundary rules. Do not claim that another agent, a provider, "
-        "or a human completed an action unless it actually occurred.\n"
+        f"Direct 172X specialist.{tier_note} Before responding, read "
+        f"`../172x-agents/references/agents/{agent.relative_path}` completely and apply it to the "
+        "user's request. Resolve any `references/` or `assets/` path named there under "
+        "`../172x-agents/` only when activated by the task. Follow its evidence, handoff, and "
+        "boundary rules without claiming unrun checks or external actions.\n"
+    ).encode()
+
+
+def _claude_subagent(agent: LibraryItem) -> bytes:
+    """Render one native Claude Code custom subagent with explicit model tier."""
+    model = _CLAUDE_MODELS.get(agent.model_tier, "sonnet")
+    return (
+        f"---\nname: 172x-{agent.id}\n"
+        f"description: {json.dumps(agent.description)}\n"
+        f"model: {model}\n---\n\n"
+        f"Read `../skills/172x-agents/references/agents/{agent.relative_path}` completely and "
+        "apply its operating contract. Resolve named `references/` and `assets/` under "
+        "`../skills/172x-agents/` only when activated by the task. Return the compact handoff "
+        "envelope and never claim unrun checks or unperformed external actions.\n"
     ).encode()
 
 
 def workflow_skill_title(workflow_id: str) -> str:
     """Return the short display label for one direct native workflow skill."""
     titles = {
+        "fast": "Fast Lane",
         "dev": "Dev",
         "dev-loop": "Dev Loop",
-        "idea-to-build": "Idea to Build",
-        "idea-to-product": "Idea to Product",
+        "product": "Product Delivery",
     }
     return titles.get(workflow_id, workflow_id.replace("-", " ").title())
 
 
-def _workflow_title(workflow: LibraryItem) -> str:
-    """Return a compact native-picker label for one bundled workflow."""
-    return workflow_skill_title(workflow.id)
-
-
 def _workflow_skill(workflow: LibraryItem) -> bytes:
-    """Render a one-click native Codex workflow skill that uses the shared coordinator."""
-    title = _workflow_title(workflow)
+    """Render one portable direct workflow skill using relative links."""
+    title = workflow_skill_title(workflow.id)
     skill_name = f"172x-{workflow.id}"
     return (
         f"---\nname: {skill_name}\ndescription: {json.dumps(f'172X {title}: {workflow.description}')}\n---\n\n"
         f"# 172X · {title}\n\n"
-        f"Run the `{workflow.id}` workflow for the user's current task. Before any delegation, read "
-        "`$CODEX_HOME/skills/172x-agents/SKILL.md` and then read "
-        f"`$CODEX_HOME/skills/172x-agents/references/workflows/{workflow.relative_path}` completely. Apply the "
-        "coordinator rules and execute this selected workflow immediately; do not ask the user to "
-        "choose a workflow again. If the task or idea is missing, ask for it before delegation.\n"
+        f"Run the `{workflow.id}` workflow for the user's current task. Before delegating, read "
+        "`../172x-agents/SKILL.md` and `../172x-agents/references/workflows/"
+        f"{workflow.relative_path}` completely. Honor model tiers, resource budgets, and human "
+        "gates; if the task is missing, ask for it first.\n"
+    ).encode()
+
+
+def _workflow_composer_skill() -> bytes:
+    """Render the portable skill that authors concise project-owned workflow Markdown."""
+    return (
+        "---\nname: 172x-workflow-composer\n"
+        "description: Create or revise a project-owned 172X workflow from the installed role "
+        "catalog without adding a workflow runtime.\n---\n\n"
+        "# 172X · Workflow Composer\n\n"
+        "Create a concise project-owned workflow under `.172x/workflows/<workflow-id>.md` using "
+        "`../172x-agents/assets/custom-workflow-template.md`.\n\n"
+        "1. Read `../172x-agents/SKILL.md` and inspect `../172x-agents/references/agents/` to "
+        "select only shipped roles needed for the goal.\n"
+        "2. Propose a risk-tiered flow with model tiers, <= 2 return cycles, and explicit human "
+        "gates; obtain approval before writing.\n"
+        "3. Validate with `agents workflows --target .` and `agents show <workflow-id> --target .`.\n"
     ).encode()
 
 
@@ -220,12 +249,6 @@ def _transitive_support_files(items: list[LibraryItem], destination: Path) -> di
     return files
 
 
-def item_support_paths(item: LibraryItem) -> tuple[str, ...]:
-    """Return sorted transitive conditional reference/asset paths for one canonical item."""
-    files = _transitive_support_files([item], Path())
-    return tuple(sorted(path.as_posix() for path in files))
-
-
 def _workflow_agent_ids(workflow: LibraryItem) -> set[str]:
     """Return the canonical role IDs declared by one workflow without interpreting its flow."""
     match = re.search(
@@ -235,9 +258,9 @@ def _workflow_agent_ids(workflow: LibraryItem) -> set[str]:
 
 
 def _selected_library_items(
-    target: Path | None, only: tuple[str, ...]
+    only: tuple[str, ...],
 ) -> tuple[list[LibraryItem], list[LibraryItem]]:
-    """Resolve a focused global install into bundled capabilities and workflow dependencies."""
+    """Resolve a focused install into bundled capabilities and workflow dependencies."""
     agents = load_library("agents")
     workflows = load_library("workflows")
     if not only:
@@ -268,48 +291,30 @@ def _selected_library_items(
     )
 
 
-def _workflow_composer_skill() -> bytes:
-    """Render the direct native skill that authors project-owned workflow Markdown."""
-    return b"""---
-name: 172x-workflow-composer
-description: Create or revise a project-owned 172X workflow from the installed role catalog without adding a workflow runtime.
----
-
-# 172X \xc2\xb7 Workflow Composer
-
-Create a reviewable project-owned workflow, not an executable workflow engine.
-
-1. Read `$CODEX_HOME/skills/172x-agents/SKILL.md`, then inspect `$CODEX_HOME/skills/172x-agents/references/agents/` to select only shipped roles needed for the user's goal.
-2. Propose a concise flow with required handoffs, safe parallel work, feedback limits, and explicit human gates. Do not let an implementation role approve its own work. Do not invent agents, external actions, or a runtime.
-3. Before writing, show the user the proposed workflow ID, title, participating roles, flow, feedback loops, and human gates. Require explicit approval when overwriting an existing project workflow.
-4. After approval, create one Markdown file at `.172x/workflows/<workflow-id>.md`, using `$CODEX_HOME/skills/172x-agents/assets/workflows/custom-workflow-template.md`. The ID must be lowercase kebab-case and unique across bundled and project workflows. Fill every required section with concrete content.
-5. Validate the result with `agents workflows --target .` and inspect it with `agents show <workflow-id> --target .`. In v0.1, project-owned workflows are local authoring, listing, and inspection material only; they are not selectable or runnable through the global Codex skills.
-
-Never write bundled library files, `.codex/config.toml`, credentials, or arbitrary workflow graphs. Do not activate, run, or claim a picker entry for the project-owned workflow.
-"""
-
-
-def managed_files(
-    target: Path | None = None, only: tuple[str, ...] = (), *, host: str = "codex"
+def _skill_bundle_files(
+    skill_root: Path,
+    agents: list[LibraryItem],
+    workflows: list[LibraryItem],
+    *,
+    only: tuple[str, ...],
+    coordinator_bytes: bytes,
+    include_openai_yaml: bool,
 ) -> dict[Path, bytes]:
-    """Return every owned native skill path and its expected bytes for one host."""
-    host_name(host)
-    agents, workflows = _selected_library_items(target, only)
-    skill_root = Path("skills")
-    files: dict[Path, bytes] = {
-        skill_root / "172x-agents/SKILL.md": _resource_bytes(("codex", "SKILL.md")),
-        skill_root / "172x-agents/agents/openai.yaml": _resource_bytes(
+    """Assemble the portable skill tree rooted at skill_root."""
+    files: dict[Path, bytes] = {skill_root / "172x-agents/SKILL.md": coordinator_bytes}
+    if include_openai_yaml:
+        files[skill_root / "172x-agents/agents/openai.yaml"] = _resource_bytes(
             ("codex", "agents", "openai.yaml")
-        ),
-    }
+        )
     if not only:
         composer_root = skill_root / "172x-workflow-composer"
         files[composer_root / "SKILL.md"] = _workflow_composer_skill()
-        files[composer_root / "agents/openai.yaml"] = _skill_metadata(
-            "172X · Workflow Composer",
-            "Compose a project-owned workflow from the installed 172X roles.",
-            "Create a 172X workflow for the current project.",
-        )
+        if include_openai_yaml:
+            files[composer_root / "agents/openai.yaml"] = _skill_metadata(
+                "172X · Workflow Composer",
+                "Compose a project-owned workflow from the installed 172X roles.",
+                "Create a 172X workflow for the current project.",
+            )
     for agent in agents:
         files[skill_root / "172x-agents/references/agents" / agent.relative_path] = _resource_bytes(
             ("agents", *Path(agent.relative_path).parts)
@@ -320,6 +325,12 @@ def managed_files(
         )
     if only:
         files.update(_transitive_support_files([*agents, *workflows], skill_root / "172x-agents"))
+        for common_ref in (
+            "references/common/evidence-and-handoff.md",
+            "references/common/model-routing.md",
+            "references/common/resource-and-workspace-policy.md",
+        ):
+            files[skill_root / "172x-agents" / common_ref] = _resource_bytes(Path(common_ref).parts)
     else:
         reference_root = resources.files("agent_workflows").joinpath("library", "references")
         files.update(_copy_resource_tree(reference_root, skill_root / "172x-agents/references"))
@@ -328,27 +339,58 @@ def managed_files(
     for agent in agents:
         direct_root = skill_root / f"172x-{agent.id}"
         files[direct_root / "SKILL.md"] = _agent_skill(agent)
-        files[direct_root / "agents/openai.yaml"] = _skill_metadata(
-            f"172X · {agent.name.removesuffix(' Agent')}",
-            agent.description,
-            f"Use the 172X {agent.name.removesuffix(' Agent')} specialist for this task.",
-        )
+        if include_openai_yaml:
+            title = agent.name.removesuffix(" Agent")
+            files[direct_root / "agents/openai.yaml"] = _skill_metadata(
+                f"172X · {title}",
+                agent.description,
+                f"Use the 172X {title} specialist for this task.",
+            )
     for workflow in workflows:
         direct_root = skill_root / f"172x-{workflow.id}"
-        title = _workflow_title(workflow)
+        title = workflow_skill_title(workflow.id)
         files[direct_root / "SKILL.md"] = _workflow_skill(workflow)
-        files[direct_root / "agents/openai.yaml"] = _skill_metadata(
-            f"172X · {title}",
-            workflow.description,
-            f"Run the 172X {title} workflow for the current task.",
-        )
-    files[skill_root / "172x-agents/SKILL.md"] = _coordinator_skill(host)
-    if host != "codex":
-        files = {
-            path: _project_skill(contents, host) if path.name == "SKILL.md" else contents
-            for path, contents in files.items()
-            if path.name != "openai.yaml"
-        }
+        if include_openai_yaml:
+            files[direct_root / "agents/openai.yaml"] = _skill_metadata(
+                f"172X · {title}",
+                workflow.description,
+                f"Run the 172X {title} workflow for the current task.",
+            )
+    return files
+
+
+def managed_files(
+    target: Path | None = None, only: tuple[str, ...] = (), *, host: str = "codex"
+) -> dict[Path, bytes]:
+    """Return every owned native skill/subagent path and its expected bytes for one host."""
+    del target
+    host_name(host)
+    agents, workflows = _selected_library_items(only)
+    files = _skill_bundle_files(
+        Path("skills"),
+        agents,
+        workflows,
+        only=only,
+        coordinator_bytes=_coordinator_skill(host),
+        include_openai_yaml=(host == "codex"),
+    )
+    if host == "claude":
+        for agent in agents:
+            files[Path("agents") / f"172x-{agent.id}.md"] = _claude_subagent(agent)
+    return dict(sorted(files.items(), key=lambda item: item[0].as_posix()))
+
+
+def portable_managed_files(only: tuple[str, ...] = ()) -> dict[Path, bytes]:
+    """Return a cross-host portable `.agents/skills/` bundle usable by Antigravity, Codex, and Claude."""
+    agents, workflows = _selected_library_items(only)
+    files = _skill_bundle_files(
+        Path(".agents/skills"),
+        agents,
+        workflows,
+        only=only,
+        coordinator_bytes=_coordinator_skill("antigravity"),
+        include_openai_yaml=False,
+    )
     return dict(sorted(files.items(), key=lambda item: item[0].as_posix()))
 
 
@@ -371,8 +413,24 @@ def _safe_destination(target: Path, relative: Path) -> Path:
     return destination
 
 
+def _legacy_skill_paths(skill_root: Path) -> tuple[Path, ...]:
+    paths: list[Path] = []
+    for item_id in _LEGACY_SKILL_IDS:
+        paths.extend(
+            (
+                skill_root / f"172x-{item_id}" / "SKILL.md",
+                skill_root / f"172x-{item_id}" / "agents/openai.yaml",
+            )
+        )
+    return tuple(paths)
+
+
 def _install_plan(
-    target: Path, files: dict[Path, bytes], force: bool = False
+    target: Path,
+    files: dict[Path, bytes],
+    force: bool = False,
+    *,
+    skill_root: Path = Path("skills"),
 ) -> list[tuple[Action, Path, bytes]]:
     target = _target_directory(target, allow_missing=True)
     plan: list[tuple[Action, Path, bytes]] = []
@@ -389,7 +447,7 @@ def _install_plan(
         else:
             action = "REPLACE" if force else "CONFLICT"
         plan.append((action, relative, contents))
-    for relative in _renamed_agent_paths():
+    for relative in _legacy_skill_paths(skill_root):
         try:
             destination = _safe_destination(target, relative)
         except LibraryError:
@@ -430,14 +488,10 @@ def _stale_managed_plan(
 
 
 def _prune_empty_managed_parents(target: Path, deleted: list[Path]) -> None:
-    """Remove only empty directories below a deleted `skills/172x-*` file."""
+    """Remove only empty directories below a deleted `172x-*` managed file."""
     for relative in deleted:
         current = relative.parent
-        while (
-            len(current.parts) >= 2
-            and current.parts[0] == "skills"
-            and current.parts[1].startswith("172x-")
-        ):
+        while any(part.startswith("172x-") for part in current.parts):
             destination = _safe_destination(target, current)
             try:
                 destination.rmdir()
@@ -446,19 +500,6 @@ def _prune_empty_managed_parents(target: Path, deleted: list[Path]) -> None:
             except OSError:
                 break
             current = current.parent
-
-
-def _renamed_agent_paths() -> tuple[Path, ...]:
-    """Return former global skill paths removed during an explicit refresh."""
-    paths: list[Path] = []
-    for agent_id in _RENAMED_AGENT_IDS:
-        paths.extend(
-            (
-                Path("skills") / f"172x-{agent_id}" / "SKILL.md",
-                Path("skills") / f"172x-{agent_id}" / "agents/openai.yaml",
-            )
-        )
-    return tuple(paths)
 
 
 def _conflict_error(plan: list[tuple[Action, Path, bytes]]) -> LibraryError:
@@ -481,17 +522,9 @@ def install_plan(
     return plan
 
 
-def install_host(
-    target: Path,
-    dry_run: bool = False,
-    force: bool = False,
-    only: tuple[str, ...] = (),
-    *,
-    host: str = "codex",
+def _apply_plan(
+    target: Path, plan: list[tuple[Action, Path, bytes]], *, dry_run: bool
 ) -> list[tuple[Action, Path, bytes]]:
-    """Plan first, then write only owned paths when the complete plan is safe."""
-    target = _target_directory(target, allow_missing=True)
-    plan = install_plan(target, force=force, only=only, host=host)
     if any(action == "CONFLICT" for action, _, _ in plan):
         raise _conflict_error(plan)
     if dry_run:
@@ -511,10 +544,39 @@ def install_host(
     return plan
 
 
-def _uninstall_roots(only: tuple[str, ...]) -> tuple[Path, ...]:
-    """Return exact global Forge skill directories owned by an uninstall request."""
+def install_host(
+    target: Path,
+    dry_run: bool = False,
+    force: bool = False,
+    only: tuple[str, ...] = (),
+    *,
+    host: str = "codex",
+) -> list[tuple[Action, Path, bytes]]:
+    """Plan first, then write only owned paths when the complete plan is safe."""
+    resolved = _target_directory(target, allow_missing=True)
+    plan = install_plan(resolved, force=force, only=only, host=host)
+    return _apply_plan(resolved, plan, dry_run=dry_run)
+
+
+def install_portable(
+    target: Path,
+    dry_run: bool = False,
+    force: bool = False,
+    only: tuple[str, ...] = (),
+) -> list[tuple[Action, Path, bytes]]:
+    """Install a cross-platform `.agents/skills/` bundle inside a workspace."""
+    resolved = _target_directory(target, allow_missing=True)
+    desired = portable_managed_files(only)
+    plan = _install_plan(resolved, desired, force=force, skill_root=Path(".agents/skills"))
+    plan.extend(_stale_managed_plan(resolved, desired, portable_managed_files(), force=force))
+    return _apply_plan(resolved, plan, dry_run=dry_run)
+
+
+def _uninstall_roots(only: tuple[str, ...], *, host: str = "codex") -> tuple[Path, ...]:
+    """Return exact global Forge skill/subagent paths owned by an uninstall request."""
+    agent_ids = {agent.id for agent in load_library("agents")}
     direct_ids = {
-        *(agent.id for agent in load_library("agents")),
+        *agent_ids,
         *(workflow.id for workflow in load_library("workflows")),
         "workflow-composer",
     }
@@ -528,18 +590,26 @@ def _uninstall_roots(only: tuple[str, ...]) -> tuple[Path, ...]:
     roots = [Path("skills") / f"172x-{item_id}" for item_id in selected]
     if not only:
         roots.insert(0, Path("skills/172x-agents"))
+    if host == "claude":
+        for item_id in selected:
+            if item_id in agent_ids:
+                roots.append(Path("agents") / f"172x-{item_id}.md")
     return tuple(roots)
 
 
 def _managed_root_is_safe(target: Path, root: Path, expected: dict[Path, bytes]) -> bool:
-    """Accept only an unmodified, non-symlinked directory made of known Forge files."""
+    """Accept only an unmodified, non-symlinked file or directory made of known Forge bytes."""
     destination = _safe_destination(target, root)
-    if not destination.is_dir() or destination.is_symlink():
+    if destination.is_symlink():
+        return False
+    if destination.is_file():
+        return root in expected and destination.read_bytes() == expected[root]
+    if not destination.is_dir():
         return False
     for path in destination.rglob("*"):
-        if path.is_symlink() or path.is_dir():
-            if path.is_symlink():
-                return False
+        if path.is_symlink():
+            return False
+        if path.is_dir():
             continue
         relative = path.relative_to(target)
         if (
@@ -554,11 +624,11 @@ def _managed_root_is_safe(target: Path, root: Path, expected: dict[Path, bytes])
 def uninstall_plan(
     target: Path, force: bool = False, only: tuple[str, ...] = (), *, host: str = "codex"
 ) -> list[tuple[Action, Path, bytes]]:
-    """Plan removal of exact Forge skill roots without touching other host skills."""
+    """Plan removal of exact Forge skill/subagent roots without touching unrelated content."""
     target = _target_directory(target, allow_missing=True)
     expected = managed_files(host=host)
     plan: list[tuple[Action, Path, bytes]] = []
-    for root in _uninstall_roots(only):
+    for root in _uninstall_roots(only, host=host):
         try:
             destination = _safe_destination(target, root)
         except LibraryError:
@@ -566,7 +636,7 @@ def uninstall_plan(
             continue
         if not destination.exists():
             plan.append(("UNCHANGED", root, b""))
-        elif destination.is_symlink() or not destination.is_dir():
+        elif destination.is_symlink():
             plan.append(("CONFLICT", root, b""))
         elif _managed_root_is_safe(target, root, expected) or force:
             plan.append(("DELETE", root, b""))
@@ -591,13 +661,17 @@ def uninstall_host(
         raise LibraryError(
             "uninstall has conflicts in managed paths: "
             + conflicts
-            + "; rerun with --force only if removing those exact 172X skill directories is intended"
+            + "; rerun with --force only if removing those exact 172X paths is intended"
         )
     if dry_run:
         return plan
     for action, root, _ in plan:
         if action == "DELETE":
-            shutil.rmtree(_safe_destination(target, root))
+            destination = _safe_destination(target, root)
+            if destination.is_dir():
+                shutil.rmtree(destination)
+            elif destination.is_file():
+                destination.unlink()
     return plan
 
 
@@ -612,7 +686,7 @@ def installed_capability_ids(target: Path, *, host: str = "codex") -> tuple[str,
     """Return current globally installed direct capabilities, including valid focused installs."""
     try:
         home = _target_directory(target)
-        coordinator = managed_files(only=("principal-architect",), host=host)[
+        coordinator = managed_files(only=("engineer",), host=host)[
             Path("skills/172x-agents/SKILL.md")
         ]
         coordinator_path = home / "skills/172x-agents/SKILL.md"
@@ -633,11 +707,7 @@ def installed_capability_ids(target: Path, *, host: str = "codex") -> tuple[str,
 
 
 def workflow_integration_current(target: Path, workflow_id: str, *, host: str = "codex") -> bool:
-    """Return whether one installed workflow and its declared roles are current.
-
-    A focused installation deliberately owns only the selected workflow and the
-    specialists it names. A complete installation also satisfies this subset.
-    """
+    """Return whether one installed workflow and its declared roles are current."""
     try:
         files = managed_files(only=(workflow_id,), host=host)
         return all(action == "UNCHANGED" for action, _, _ in _install_plan(target, files))
@@ -687,12 +757,19 @@ def launch_host(
         raise FileNotFoundError(f"The '{executable}' executable was not found on PATH.")
     if host == "codex":
         prompt = f"$172x-{workflow_id}. Ask me for the task or idea if it is not already clear."
-    elif host in {"claude", "cursor"}:
-        prompt = f"/172x-{workflow_id}"
+        prompt_args = [prompt]
+    elif host == "claude":
+        prompt_args = [f"/172x-{workflow_id}"]
+    elif host == "antigravity":
+        prompt = (
+            f"Activate the 172x-{workflow_id} skill and follow it for the current task. "
+            "Ask me for the task or idea if it is not already clear."
+        )
+        prompt_args = [prompt]
     else:
         prompt = (
             f"Activate the 172x-{workflow_id} skill and follow it for the current task. "
             "Ask me for the task or idea if it is not already clear."
         )
-    prompt_args = ["--prompt-interactive", prompt] if host == "gemini" else [prompt]
+        prompt_args = ["--prompt-interactive", prompt]
     subprocess.run([executable, *options, *prompt_args], cwd=target, shell=False, check=False)

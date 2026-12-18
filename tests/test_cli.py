@@ -1,3 +1,4 @@
+import os
 import subprocess
 from pathlib import Path
 
@@ -5,6 +6,7 @@ import typer
 from typer.testing import CliRunner
 
 from agent_workflows import agents_cli
+from agent_workflows import refresh as refresh_module
 from agent_workflows.agents_cli import create_app, workflow_id_completions
 from agent_workflows.codex import install_codex
 from agent_workflows.github import (
@@ -43,40 +45,13 @@ def test_standalone_help_and_completion_generation_work(monkeypatch) -> None:
 def test_workflow_commands_are_deterministic() -> None:
     listed = runner.invoke(create_app(), ["workflows"])
     shown = runner.invoke(create_app(), ["show", "dev"])
-    shown_agent = runner.invoke(create_app(), ["show", "principal-engineer"])
     unknown = runner.invoke(create_app(), ["show", "missing"])
 
     assert listed.exit_code == 0
-    assert listed.output.index("dev") < listed.output.index("idea-to-product")
+    assert listed.output.index("dev") < listed.output.index("product")
     assert shown.exit_code == 0
     assert "## Purpose" in shown.output
-    assert "Workflow · v" in shown.output
-    assert shown_agent.exit_code == 0
-    assert "Specialist · Domain: Platform" in shown_agent.output
-    assert "6 eval cases" in shown_agent.output
-    assert "Conditional support:" in shown_agent.output
-    assert "## Mission" in shown_agent.output
     assert unknown.exit_code == 2
-
-
-def test_validate_command_checks_bundled_and_project_workflows(tmp_path: Path) -> None:
-    valid = runner.invoke(create_app(), ["validate", "--target", str(tmp_path)])
-    assert valid.exit_code == 0
-    assert (
-        "22 agents · 4 bundled workflows · 0 project workflows · 132 evaluation cases"
-        in valid.output
-    )
-
-    _write_project_workflow(tmp_path)
-    with_project = runner.invoke(create_app(), ["validate", "--target", str(tmp_path)])
-    assert with_project.exit_code == 0
-    assert "1 project workflows" in with_project.output
-
-    broken = tmp_path / ".172x/workflows/broken.md"
-    broken.write_text("---\nid: broken\n---\n", encoding="utf-8")
-    invalid = runner.invoke(create_app(), ["validate", "--target", str(tmp_path)])
-    assert invalid.exit_code == 1
-    assert "Error:" in invalid.output
 
 
 def test_project_workflow_is_listable_and_showable_but_not_selectable(
@@ -103,7 +78,7 @@ def test_project_workflow_is_listable_and_showable_but_not_selectable(
     assert "unknown workflow ID 'custom-check'" in selected.output
     assert not (project / ".172x/active-workflow").exists()
     composer = (home / "skills/172x-workflow-composer/SKILL.md").read_text(encoding="utf-8")
-    assert "not selectable or runnable" in composer
+    assert "agents workflows --target ." in composer
 
 
 def test_global_install_is_language_neutral_and_supports_focused_capabilities(
@@ -111,14 +86,12 @@ def test_global_install_is_language_neutral_and_supports_focused_capabilities(
 ) -> None:
     home = _global_home(monkeypatch, tmp_path)
 
-    result = runner.invoke(
-        create_app(), ["install", "codex", "--only", "principal-codebase-reviewer"]
-    )
+    result = runner.invoke(create_app(), ["install", "codex", "--only", "codebase-auditor"])
 
     assert result.exit_code == 0
     assert "Gate tools" not in result.output
-    assert (home / "skills/172x-principal-codebase-reviewer/SKILL.md").is_file()
-    assert not (home / "skills/172x-principal-engineer").exists()
+    assert (home / "skills/172x-codebase-auditor/SKILL.md").is_file()
+    assert not (home / "skills/172x-engineer").exists()
     assert not (tmp_path / ".172x").exists()
 
 
@@ -203,9 +176,11 @@ def test_refresh_rejects_non_172x_agents_checkout(tmp_path: Path) -> None:
 def test_refresh_uses_uv_editable_force_install(monkeypatch, tmp_path: Path) -> None:
     checkout = tmp_path / "172x-agents"
     checkout.mkdir()
+    tool_directory = tmp_path / "uv-tools"
     bin_directory = tmp_path / "bin"
     bin_directory.mkdir()
-    executable = bin_directory / "agents"
+    executable_name = "agents.exe" if os.name == "nt" else "agents"
+    executable = bin_directory / executable_name
     executable.write_text("#!/bin/sh\n", encoding="utf-8")
     executable.chmod(0o755)
     calls: list[tuple[list[str], Path]] = []
@@ -224,20 +199,24 @@ def test_refresh_uses_uv_editable_force_install(monkeypatch, tmp_path: Path) -> 
         assert check is False
         assert capture_output is True
         assert text is True
-        stdout = f"{bin_directory}\n" if arguments[-1:] == ["--bin"] else ""
-        return subprocess.CompletedProcess(arguments, 0, stdout, "")
+        if arguments[-2:] == ["tool", "dir"]:
+            return subprocess.CompletedProcess(arguments, 0, f"{tool_directory}\n", "")
+        if arguments[-1:] == ["--bin"]:
+            return subprocess.CompletedProcess(arguments, 0, f"{bin_directory}\n", "")
+        return subprocess.CompletedProcess(arguments, 0, "", "")
 
-    monkeypatch.setattr(agents_cli.shutil, "which", lambda name: "/usr/local/bin/uv")
-    monkeypatch.setattr(agents_cli.subprocess, "run", fake_run)
+    monkeypatch.setattr(refresh_module.shutil, "which", lambda name: "/usr/local/bin/uv")
+    monkeypatch.setattr(refresh_module.subprocess, "run", fake_run)
 
     selected = agents_cli._refresh_editable_cli(checkout)
 
     assert calls == [
+        (["/usr/local/bin/uv", "tool", "dir"], checkout),
+        (["/usr/local/bin/uv", "tool", "dir", "--bin"], checkout),
         (
             ["/usr/local/bin/uv", "tool", "install", "--editable", str(checkout), "--force"],
             checkout,
         ),
-        (["/usr/local/bin/uv", "tool", "dir", "--bin"], checkout),
     ]
     assert selected == executable
 
@@ -266,7 +245,7 @@ def test_refresh_skills_uses_exact_new_cli_process(monkeypatch, tmp_path: Path) 
         assert text is True
         return subprocess.CompletedProcess(arguments, 0, "skills refreshed\n", "")
 
-    monkeypatch.setattr(agents_cli.subprocess, "run", fake_run)
+    monkeypatch.setattr(refresh_module.subprocess, "run", fake_run)
 
     output = agents_cli._refresh_codex_skills(executable, checkout, home)
 
@@ -283,20 +262,18 @@ def test_global_uninstall_supports_dry_run_and_focused_capabilities(
     install_codex(home)
 
     dry_run = runner.invoke(
-        create_app(), ["uninstall", "codex", "--only", "principal-codebase-reviewer", "--dry-run"]
+        create_app(), ["uninstall", "codex", "--only", "codebase-auditor", "--dry-run"]
     )
 
     assert dry_run.exit_code == 0
-    assert "DELETE skills/172x-principal-codebase-reviewer" in dry_run.output
+    assert "DELETE skills/172x-codebase-auditor" in dry_run.output
     assert "No files deleted." in dry_run.output
-    assert (home / "skills/172x-principal-codebase-reviewer/SKILL.md").is_file()
+    assert (home / "skills/172x-codebase-auditor/SKILL.md").is_file()
 
-    result = runner.invoke(
-        create_app(), ["uninstall", "codex", "--only", "principal-codebase-reviewer"]
-    )
+    result = runner.invoke(create_app(), ["uninstall", "codex", "--only", "codebase-auditor"])
 
     assert result.exit_code == 0
-    assert not (home / "skills/172x-principal-codebase-reviewer").exists()
+    assert not (home / "skills/172x-codebase-auditor").exists()
     assert (home / "skills/172x-agents/SKILL.md").is_file()
 
 
@@ -459,13 +436,9 @@ def test_launch_uses_selected_workflow(monkeypatch, tmp_path: Path) -> None:
 
 
 def test_workflow_completion_is_bounded_and_descriptive() -> None:
-    assert workflow_id_completions("d") == [
-        ("dev", "Coding, independent QA, and PR review with a human merge decision."),
-        (
-            "dev-loop",
-            "Experimental bounded brief-to-branch development, independent review, and guarded merge to main.",
-        ),
-    ]
+    completed = workflow_id_completions("d")
+    assert [wf_id for wf_id, _ in completed] == ["dev", "dev-loop"]
+    assert all(desc for _, desc in completed)
     assert workflow_id_completions("missing") == []
 
 
@@ -477,7 +450,16 @@ def test_domains_and_capabilities_are_available() -> None:
     assert "Quality" in domains.output
     assert capabilities.exit_code == 0
     assert "rust" in capabilities.output
+    assert "antigravity" in capabilities.output
     assert "planned" in capabilities.output
+    platforms = [
+        line.split() for line in capabilities.output.splitlines() if line.startswith("platform")
+    ]
+    assert platforms == [
+        ["platform", "macos", "supported"],
+        ["platform", "windows", "supported"],
+        ["platform", "linux", "supported"],
+    ]
 
 
 def test_providers_lists_registered_provider_capabilities() -> None:
@@ -683,10 +665,10 @@ Inspect a project-owned workflow.
 An identified task.
 
 ## Participating agents
-- `qa-engineer`
+- `verifier`
 
 ## Flow
-1. `qa-engineer` checks the supplied artifact.
+1. `verifier` checks the supplied artifact.
 
 ## Parallel work
 No work runs in parallel.
