@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-19
+
+### Fixed
+- Updated `darwin-arm64` standalone release runner from retired `macos-14` to `macos-15` in `.github/workflows/release.yml`.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
@@ -35,7 +40,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 - Initial release of the Markdown-first 172X Agents library, standalone multi-platform CLI installers (`install.sh` / `install.ps1`), Codex native skills, v1 evaluation fixture suite, and Forge catalog site.
 
-[Unreleased]: https://github.com/mastylolabs/172x-agents/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/mastylolabs/172x-agents/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/mastylolabs/172x-agents/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mastylolabs/172x-agents/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/mastylolabs/172x-agents/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/mastylolabs/172x-agents/releases/tag/v0.1.0
